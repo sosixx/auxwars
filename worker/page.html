@@ -1,119 +1,29 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aux Wars — Multiplayer music battles</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#151318;--paper:#fffaf0;--sun:#ffdf45;--pink:#ff69ae;--purple:#b69af9;--line:3px solid var(--ink)}
-body{margin:0;background:#c3adff radial-gradient(#ac92ee 1px,transparent 1px) 0 0/16px 16px;color:var(--ink);font:500 17px/1.4 Arial,sans-serif}
-button,input,select{font:inherit;color:inherit;min-width:0;border:var(--line);border-radius:11px;background:var(--paper);padding:12px 16px}
-button,.row,.brand,nav,.flex{display:flex;align-items:center;gap:12px}
-button,.brand,h1,h2,h3,label,.label{font-weight:1000;text-transform:uppercase}
-button{justify-content:center;cursor:pointer;box-shadow:3px 4px var(--ink);letter-spacing:-.45px;transition:.13s}
-button:hover:enabled{transform:translate(-1px,-2px);box-shadow:4px 6px var(--ink)}
-button:active:enabled{transform:translate(2px,3px);box-shadow:none}
-button:disabled{cursor:default;opacity:.55}
-input,select{background:#fffef9;width:100%;font-weight:600}
-select{appearance:none;background:#fffef9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12'%3E%3Cpath d='M2 2l7 7 7-7' stroke='black' stroke-width='3' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:40px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
-button svg,.ico{width:23px;height:23px;flex:none}
-a{color:inherit;font-weight:bold}
-nav,main{width:min(1100px,91%);margin:auto}
-nav{height:90px;justify-content:space-between}
-.brand{font:1000 italic 24px/1 'Arial Black',Arial,sans-serif;letter-spacing:-1.6px;gap:9px}
-.brand svg{width:43px;height:43px}
-.small{font-size:14px;padding:9px 13px;gap:8px;box-shadow:2px 3px var(--ink);border-width:2.5px}
-.square{padding:9px}
-.hero{display:grid;grid-template-columns:49% 51%;align-items:center;padding:10px 0 26px}
-.title{padding-left:3%}
-.title>svg{width:96%;display:block;overflow:visible}
-.title p{font-size:clamp(18px,1.6vw,23px);font-weight:700;letter-spacing:-.75px;margin:23px 0 0;line-height:1.32}
-.art svg{width:100%;display:block;overflow:visible}
-.box,dialog{background:var(--paper);border:var(--line);border-radius:19px;box-shadow:6px 7px var(--ink);padding:24px}
-.play{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:20px;align-items:center;padding:26px 28px}
-.play>button,.name{height:66px;font-size:20px}
-.name{border:var(--line);background:white;border-radius:11px;padding:0 10px;gap:9px}
-.name input{border:0;padding:0;font-size:18px;outline-offset:3px}
-.face{display:inline-grid;place-items:center;width:40px;height:40px;flex:none;border-radius:100%;border:2.5px solid;background:var(--sun);transform:rotate(-12deg)}
-.face svg{width:80%;height:80%}
-.plain,.plain:hover:enabled{border:0;background:transparent;box-shadow:none;padding:4px}
-.yellow{background:var(--sun)}.pink{background:var(--pink)}.purple{background:var(--purple)}
-.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.wide{width:100%}
-h1,h2,h3,p{margin:0}h1,h2,h3{font-family:'Arial Black',Arial,sans-serif;letter-spacing:-1.2px;line-height:1.12}
-h2{font-size:26px}h3{font-size:20px}
-.section{margin:42px 0 18px}.section svg:first-child{width:29px;height:29px}
-.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start}
-.center{text-align:center;justify-content:center}
-.empty{padding:26px;border:2px dashed #21143899;border-radius:15px;background:#ffffff36;font-weight:600}
-main{padding-bottom:54px}
-dialog{width:min(520px,93%);max-height:89dvh;margin:auto}
-dialog::backdrop{background:#1c112d88}
-label,.label{display:block;font-size:14px;letter-spacing:.3px}
-label input,label select{margin-top:5px;font-size:16px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:14px 20px;border-radius:12px;background:var(--ink);color:white;width:max-content;max-width:90%;z-index:5}
-[hidden]{display:none!important}
-.room{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:24px;margin-top:25px}
-.stage{min-height:410px;align-content:center;justify-items:center;text-align:center;padding:30px}
-.stage h1{font-size:clamp(32px,4vw,58px);letter-spacing:-2px}
-.strip{padding:12px;border:2px solid;border-radius:11px;background:#eee5ff}
-.tape{background:var(--ink);color:white;padding:7px 14px;border-radius:8px;font-weight:bold}
-.chat{height:158px;overflow:auto;overflow-wrap:anywhere;font-size:16px}
-.chat p{padding:4px}
-.track{width:100%;display:flex;gap:12px;align-items:center;text-align:left;overflow-wrap:anywhere}
-.track img{width:68px;height:62px;object-fit:cover;border-radius:7px;border:2px solid}
-iframe{border:0;width:100%;border-radius:12px}
-#disc{max-width:380px;width:100%;display:block;margin:auto}
-#custom{overflow:auto;max-height:180px}
-.sub{font-size:15px;font-weight:500}
-@media(max-width:920px){
-.play{gap:13px;padding:20px}.play>button{font-size:17px;padding:8px}.room{grid-template-columns:1fr}.hero{padding:25px 0}.title p{font-size:17px}
-}
-@media(max-width:720px){
-nav{height:75px}.brand{font-size:17px;letter-spacing:-1px;gap:5px}.brand svg{width:32px;height:32px}nav .small{font-size:12px;padding:7px;gap:4px}nav .row{gap:7px}nav button svg{width:18px;height:18px}
-.hero{grid-template-columns:1fr;padding:18px 0;gap:8px}.title{text-align:center;padding:0}.title>svg{width:75%;max-width:345px;margin:auto}.title p{margin-top:14px}.art svg{width:min(74%,305px);margin:auto}
-.play{grid-template-columns:1fr 1fr}.name{grid-column:1/-1;height:55px}.play>button{height:55px;font-size:15px;gap:5px}.play>button svg{width:18px}
-.section{margin-top:32px}h2{font-size:21px}.box{padding:16px}.room{gap:18px}.stage{min-height:320px}.small{padding:8px;font-size:13px}.row{gap:8px}.grid{gap:9px}dialog{padding:18px}.track{flex-wrap:wrap}.track .grow{min-width:105px}
-}
-
-:root{--paper:#2c233e;--ink:#0b0812;--purple:#b395fc;--sun:#ffda55;--pink:#fc65a7}
-body{color:#fff6e9;background:radial-gradient(ellipse at 72% 29%,#7d47cb45,transparent 55%),radial-gradient(#453158 1px,transparent 1.3px) 0 0/16px 16px,#171121;min-height:100vh}
-dialog{color:#fff6e9}
-.brand svg{outline:2px solid #ac90ed;border-radius:50%}
-button{background:#c0a7ff;color:#120c20}
-.plain,.plain:hover:enabled{color:#e1ccff}
-input,select,.name{color:#fff6e9;background-color:#191325;border-color:#675083}
-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12'%3E%3Cpath d='M2 2l7 7 7-7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E")}
-input::placeholder{color:#c2b3d5}
-.box,dialog{border-color:#8565b2;box-shadow:5px 6px #0a0710}
-.strip,.empty{background:#38294f;border-color:#8365a7}
-.strip.yellow{background:#543958;border-color:var(--sun)}
-.face{color:var(--ink)}
-.title p{color:#e6dafa}
-.art svg{filter:drop-shadow(0px 0px 15px #ae73f440)}
-.adminbar{margin-top:17px;justify-content:flex-end}
-#admin{color:#ffda55}
-#tools:empty{display:none}
-#tools{padding:10px;border-radius:12px;border:2px solid #775598;background:#2c233e}
-#tools b{color:var(--sun);font-size:14px}
-#toast{border:1px solid #aa8eda}
-.section{margin-top:20px}
-#disc text{fill:#151318}
-@media(max-width:480px){.play>button{font-size:13px}.title>svg{width:87%}.adminbar{justify-content:center}.section{margin-top:26px}.section h2{font-size:18px}}
-</style></head>
-<body><nav><div class="brand"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#151318"/><path d="M5 22A17 17 0 0 1 22 5M39 22A17 17 0 0 1 22 39M9 22A13 13 0 0 1 22 9M35 22A13 13 0 0 1 22 35" fill="none" stroke="#fffaf0" stroke-width="1.5"/><circle cx="22" cy="22" r="9" fill="#ff69ae"/><circle cx="22" cy="22" r="2.6"/></svg>Aux Wars</div><div class="row"><button class="small square" id="sound" aria-label="Toggle sound"></button><button class="small" id="help"></button></div></nav>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141411"><title>AUX WARS — Multiplayer music battle</title>
+<style>__STYLE__</style></head>
+<body>
+<nav aria-label="Game controls">
+<div class="brand"><svg viewBox="0 0 46 32" aria-hidden="true"><path d="M0 13h5v7H0zm8-7h5v21H8zm8-6h5v32h-5zm8 9h5v15h-5zm8-5h5v24h-5zm8 9h5v7h-5z" fill="currentColor"/></svg><span>Multiplayer<span class="hideXS"> music</span> battle</span></div>
+<div class="row actions"><button class="small plain" id="sound" aria-label="Toggle sound"></button><button class="small plain" id="help"></button></div>
+</nav>
 <main>
 <div id="home">
-<section class="hero"><div class="title">
-<svg viewBox="0 0 520 265" aria-label="Aux Wars" role="img">
-<defs>
-<path id="aux" fill-rule="evenodd" d="M0 115L34 0H95L126 115H84L79 93H47L42 115Z M52 69H74L63 23Z M128 0H169V74Q169 88 183 88Q197 88 197 74V0H238V73Q238 117 183 117Q128 117 128 73Z M239 0H287L304 32L321 0H368L331 55L369 115H321L302 81L283 115H236L276 56Z"/>
-<path id="wars" fill-rule="evenodd" d="M0 0H40L49 72L66 0H100L113 72L126 0H164L137 115H94L82 54L68 115H25Z M142 115L179 0H237L269 115H227L222 93H189L184 115Z M194 69H217L206 23Z M273 0H333Q382 0 382 36Q382 59 361 66L387 115H342L322 73H313V115H273Z M313 25V50H326Q342 50 342 37Q342 25 326 25Z M499 38H460Q460 24 445 24Q432 24 432 32Q432 40 455 44Q502 52 502 81Q502 117 445 117Q390 117 390 76H431Q431 92 446 92Q460 92 460 84Q460 76 433 71Q391 63 391 34Q391 -2 446 -2Q499 -2 499 38Z"/>
-</defs>
-<g transform="translate(38 26) rotate(-3) skewX(-10)" stroke-linejoin="round">
-<g transform="scale(1.35 1)"><use href="#aux" x="3" y="6" fill="#9259df" stroke="#090711" stroke-width="8"/><use href="#aux" fill="#fff4dc" stroke="#090711" stroke-width="3"/></g>
-<g transform="translate(0 128)"><use href="#wars" x="4" y="7" fill="#923065" stroke="#090711" stroke-width="9"/><use href="#wars" fill="#ff66ab" stroke="#090711" stroke-width="4"/></g></g></svg>
-<p>Spin the genre. Drop your track.<br>Vote for the best. Own the aux.</p></div>
-<div class="art">__ART__</div></section>
-<section class="box play"><div class="row name"><span id="avatar"></span><input autocomplete="nickname" id="name" maxlength="20" placeholder="Your nickname" aria-label="Your nickname"><button class="plain" id="dice" title="Change avatar"></button></div><button class="yellow" id="create"></button><button class="pink" id="join"></button></section>
-<div class="row adminbar"><button id="admin" class="small plain">⚙ Admin · Test with bots</button></div><div class="section row between"><h2 class="row" id="public"></h2><button class="plain small" id="refresh"></button></div><div class="stack" id="list"></div>
+<div class="hero">
+<h1 class="mark">__MARK__</h1>
+<div class="art">__ART__</div>
+<section class="play stack" aria-label="Enter game">
+<div class="row between meta"><label for="name">Player name</label><span>2–12 players</span></div>
+<div class="row name"><span id="avatar"></span><input autocomplete="nickname" id="name" maxlength="20" placeholder="Enter your nickname" aria-label="Your nickname"><button class="plain" id="dice" title="Change avatar" aria-label="Change avatar"></button></div>
+<div class="grid enter"><button class="yellow" id="create"></button><button class="pink" id="join"></button></div>
+<button id="admin" title="Admin tools" class="plain small"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7H21V20H3ZM12 7V3M10 3H14M0 11V16M24 11V16M8 11V14M16 11V14M8 17H16"/></svg>Practice with bots</button>
+</section>
+</div>
+<section aria-labelledby="public" class="browser">
+<div class="row between section"><h2 class="row" id="public"></h2><i aria-hidden="true"></i><button class="plain small" id="refresh"></button></div>
+<div class="stack" id="list" aria-live="polite"></div>
+</section>
 </div>
 <div id="game" hidden>
 <div class="row between wrap"><div class="row"><button class="small yellow" id="copy"></button><button class="small" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
@@ -122,3 +32,4 @@ input::placeholder{color:#c2b3d5}
 </div></div></main>
 <dialog id="modal"></dialog><div hidden role="status" id="toast"></div>
 <script>__SCRIPT__</script></body></html>
+

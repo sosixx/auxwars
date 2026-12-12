@@ -6,8 +6,8 @@ dice:'M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3M8 8h.1M16 16h.1M12 
 plus:'M12 3v18M3 12h18',join:'M13 3h7v18h-7M2 12h13M9 6l6 6-6 6',
 globe:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M2 12h20M12 2q-9 10 0 20Q21 12 12 2',
 refresh:'M21 10a9 9 0 1 0-1 7M21 4v6h-6',copy:'M8 8h13v13H8zM4 16H3V3h13v1'}
-const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
-const colors=['#ffdf45','#fa81be','#83dfc7','#bda3ff','#ff9966','#91cbff']
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="'+icons[k]+'"/></svg>'
+const colors=['#dfea48','#ff692c','#a9d4b8','#e5c99e','#eb926c','#eee9da']
 const face=i=>'<span class="face" style="background:'+colors[i]+'"><svg viewBox="0 0 30 30" fill="none" stroke="#141218" stroke-width="2.6" stroke-linecap="round"><path d="'+['M10 8v5M20 8v5M7 17q8 13 16 0','M6 11l6-2M18 9l6 2M7 17q8 13 16 0','M4 10h22M6 11q4 11 8 0M16 11q4 11 8 0M11 20h8','M6 8l6 6m0-6-6 6M18 8l6 6m0-6-6 6M8 19q6 7 14-1','M7 12l5-2M20 8v5M8 17q8 13 15-1','M10 8v5M20 8v5M11 21a4 4 0 1 1 8 0Z'][i]+'"/></svg></span>'
 let avatar=+localStorage.avatar||0,token=localStorage.player||(localStorage.player=crypto.randomUUID()),state,stamp='',offset=0,busy=false,ballot=[],audio,muted=localStorage.mute==='1',notice,pending,previous=0
 function ping(hz=540,d=.09){
@@ -22,7 +22,7 @@ function toast(t){clearTimeout(notice);let z=$('toast');($('modal').open?$('moda
 function dialog(title,html){
  let m=$('modal');document.body.append($('toast'));m.innerHTML='<div class="stack"><div class="row between"><h2>'+title+'</h2><button class="plain" aria-label="Close" id="close">✕</button></div>'+html+'</div>';on('close',()=>m.close());m.showModal()
 }
-function sound(){$('sound').innerHTML=icon(muted?'mute':'sound');$('sound').title=muted?'Enable sound effects':'Mute sound effects'}
+function sound(){$('sound').innerHTML=icon(muted?'mute':'sound')+'<span>Sound '+(muted?'off':'on')+'</span>';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'Enable sound effects':'Mute sound effects'}
 sound();on('sound',()=>{muted=!muted;localStorage.mute=+muted;sound();ping()})
 $('help').innerHTML=icon('help')+' How to play'
 on('help',()=>dialog('How to play',`<p><b>Get 2–12 players together.</b> Pick a nickname, create a room or join with a code. Everyone readies up, then the host starts.</p><p><b>Spin & dig.</b> Find a track that fits the genre before time runs out. Submit a YouTube video or Spotify track. Miss the timer and you can still vote.</p><p><b>Listen blind.</b> The room hears the same anonymous lineup in random order. Press play if prompted.</p><p><b>Vote.</b> One vote earns a track one point. Ranked rooms give 3, 2 and 1 points in order. No self-votes. Ties share the win.</p><p><b>Duos.</b> By readying up you agree to judge each other’s picks. Give one encore point if you’d replay the track, or pass. Highest total wins.</p>`))
@@ -38,7 +38,7 @@ async function list(){
  if(state)return
  try{
  let rows=await api('list')
- $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s room</b><p>${esc(r.pool)}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No public rooms yet. Create one to get the party started.</div>'
+ $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s room</b><p>${esc(r.pool)}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No public rooms yet. Create a room to start a battle.</div>'
  }catch{$('list').innerHTML='<div class="empty center">Lobby browser offline. Refresh to reconnect.</div>'}
 }
 $('list').onclick=e=>{if(e.target.dataset.room)join(e.target.dataset.room)}
@@ -106,8 +106,8 @@ function wheel(r){
  let a=r.wheel,n=a.length,d=360/n,angle=2160-a.indexOf(r.genre)*d
  $('stage').innerHTML='<h2 id="reveal">Spinning…</h2><svg id="disc" viewBox="-210 -225 420 440"><g id="rotor">'+a.map((g,i)=>{
  let x=200*Math.sin(Math.PI/n),y=-200*Math.cos(Math.PI/n)
- return `<g transform="rotate(${i*d})">${n===1?'<circle r="200" fill="#ffdf45"/>':`<path d="M0 0L${-x} ${y}A200 200 0 0 1 ${x} ${y}Z" stroke="#151318" stroke-width="3" fill="${colors[i%6]}"/><path d="M0 0L0 -198L${x} ${y}Z" opacity=".09"/>`}<text transform="translate(0 -118) rotate(-90)" text-anchor="middle" font-size="${Math.min(17,205/g.length)}" font-family="Arial" font-weight="900">${esc(g)}</text></g>`
- }).join('')+'</g><circle r="201" stroke="#151318" stroke-width="8" fill="none"/><circle r="41"/><circle r="14" fill="#ff69ae"/><circle r="4"/><path d="M-18-222H18L0-181Z" stroke="#151318" stroke-width="5" fill="#fffaf0"/></svg>'
+ return `<g transform="rotate(${i*d})">${n===1?'<circle r="200" fill="#ffdf45"/>':`<path d="M0 0L${-x} ${y}A200 200 0 0 1 ${x} ${y}Z" stroke="#131310" stroke-width="3" fill="${colors[i%6]}"/><path d="M0 0L0 -198L${x} ${y}Z" opacity=".09"/>`}<text transform="translate(0 -118) rotate(-90)" text-anchor="middle" font-size="${Math.min(17,205/g.length)}" font-family="Arial" font-weight="900">${esc(g)}</text></g>`
+ }).join('')+'</g><circle r="201" stroke="#131310" stroke-width="8" fill="none"/><circle r="43" fill="#131310"/><g fill="none" stroke="#6f6d60"><circle r="39"/><circle r="35"/><circle r="31"/><circle r="27"/></g><circle r="20" fill="#ff5824"/><circle r="4"/><path d="M-18-222H18L0-181Z" stroke="#131310" stroke-width="5" fill="#eee8d7"/></svg>'
  let anim=$('rotor').animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle+'deg)'}],{duration:5600,easing:'cubic-bezier(.35,0,.12,1)',fill:'forwards'})
  anim.currentTime=r.now-r.start
  let tick=0
@@ -144,7 +144,7 @@ function adminControls(r,host){
  tools.innerHTML=''
  if(r.s.public)return
  if(r.phase==='lobby'&&host){
- tools.innerHTML='<b>'+(practice?'Practice room':'Host controls')+'</b><button class="small" id="manage">⚙ Admin · Bots</button>'
+ tools.innerHTML='<b>'+(practice?'Practice room':'Host controls')+'</b><button class="small" id="manage">Admin / Bots</button>'
  on('manage',adminPanel)
  }else if(practice){
  tools.innerHTML='<b>Practice room</b>'

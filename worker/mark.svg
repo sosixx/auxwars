@@ -1,0 +1,21 @@
+<svg viewBox="0 0 565 244" role="img" aria-label="Aux Wars" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="wordA" fill-rule="evenodd" d="M0 112L35 0H121L128 112H77L78 91H55L50 112Z M61 67H78L79 22H74Z"/>
+<path id="wordU" d="M132 0H184V78L189 83H206L210 78V0H263V90L240 112H151L132 93Z"/>
+<path id="wordX" d="M268 0H320L336 31L352 0H411L372 53L418 112H354L336 81L317 112H260L302 54Z"/>
+<path id="wordW" d="M0 0H52L53 66L76 0H121L122 66L142 0H179L143 112H84L88 60L68 112H9Z"/>
+<path id="wordR" fill-rule="evenodd" d="M0 112V0H111L129 16V54L104 71L130 112H71L53 77H49V112Z M49 26V53H69L76 47V31L71 26Z"/>
+<path id="wordS" d="M131 0L120 28H54L51 32V39L112 44L127 59V92L105 112H-2L8 84H74L78 80V73L16 67L0 52V20L22 0Z"/>
+<clipPath id="print"><use href="#wordA"/><use href="#wordU"/><use href="#wordX"/><use href="#wordW" y="116"/><use href="#wordA" x="150" y="116"/><use href="#wordR" x="282" y="116"/><use href="#wordS" x="414" y="116"/></clipPath>
+</defs>
+<g transform="translate(58 6) skewX(-14) scale(.914 1)">
+<g fill="#f4edd9"><use href="#wordA"/><use href="#wordU"/><use href="#wordX"/></g>
+<path d="M421 0H506L492 14H410ZM404 22H485L469 38H392ZM387 46H462L448 60H391ZM397 68H442L429 81H407Z" fill="#ff5725"/>
+<path d="M509 0H526V5H520V18H515V5H509ZM529 18V0H535L539 10L543 0H549V18H544V8L541 15H537L534 8V18Z" fill="#f4edd9"/>
+<g fill="#ff5725"><use href="#wordW" y="116"/><use href="#wordA" x="150" y="116"/><use href="#wordR" x="282" y="116"/><use href="#wordS" x="414" y="116"/></g>
+<g clip-path="url(#print)" fill="#141411" opacity=".91">
+<path d="M-2 61L54 65L1 66M89 107L158 105L139 107M269 34L319 35L284 36M300 185L344 184L315 187M384 137L454 134L422 137M54 201L117 203L108 205M513 211L559 209L541 212"/>
+__FLECKS__
+</g>
+</g></svg>
+
