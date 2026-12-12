@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import './scripts/build.mjs'
+const {default:app}=await import('./dist/server/index.js')
+const sql=new DatabaseSync(':memory:')
+sql.exec(readFileSync('drizzle/0001.sql','utf8'))
+const DB={prepare(q){const s=sql.prepare(q);return {bind(...v){return {run:()=>({meta:s.run(...v)}),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}}}
+let now=Date.now(),code
+Date.now=()=>now
+globalThis.fetch=async url=>Response.json({title:'Song '+url.slice(-2),author_name:'Artist'})
+const users=Array.from({length:13},()=>crypto.randomUUID())
+async function call(i,action,data={},bad=false){
+ let req=new Request('https://example.org/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,name:'Player '+i,token:users[i],round:1,code,...data})})
+ let res=await app.fetch(req,{DB}),r=await res.json()
+ assert.equal(res.ok,!bad,action+' '+(r.error||''))
+ return r
+}
+let s={public:true,pool:'All Genres',custom:[],rounds:2,search:30,listen:15,ranked:true}
+code=(await call(0,'create',{s})).code
+assert.equal((await call(1,'list'))[0].code,code)
+await Promise.all([1,2].map(i=>call(i,'join')))
+await call(1,'settings',{s},true)
+await call(0,'start',{},true)
+await call(2,'chat',{message:'hello'})
+assert.equal((await call(1,'poll')).chat[0].message,'hello')
+for(let i=0;i<3;i++)await call(i,'ready')
+let spin=await call(0,'start')
+now+=7100
+for(let i=0;i<3;i++){
+ let url='https://youtu.be/aaaaaaaaaa'+i
+ await call(i,'submit',{url})
+ if(!i){
+ assert.equal((await call(1,'poll')).tracks.length,0)
+ await call(1,'submit',{url},true)
+ }
+}
+now+=45000
+for(let i=0;i<3;i++){
+ let v=await call(i,'poll')
+ assert.equal(v.phase,'vote')
+ assert(!v.tracks.some(t=>t.by||t.points))
+ let ids=v.tracks.filter(t=>!t.mine).map(t=>t.key)
+ await call(i,'vote',{ids:v.tracks.slice(0,3).filter(t=>t.mine).map(t=>t.key).concat(ids[0])},true)
+ let result=await call(i,'vote',{ids})
+ await call(i,'vote',{ids},true)
+ if(i===2)assert.equal(result.players.reduce((n,x)=>n+x.score,0),15)
+}
+now+=23000
+let next=await call(1,'poll')
+assert.notEqual(next.genre,spin.genre)
+assert.equal(next.host,next.me)
+now+=60000
+assert.equal((await call(0,'poll')).phase,'final')
+code=(await call(0,'create',{s:{...s,public:false}})).code
+assert.equal((await call(0,'list')).length,0)
+await call(1,'join')
+await call(0,'ready');await call(1,'ready');await call(0,'start')
+now+=8000
+for(let i=0;i<2;i++)await call(i,'submit',{url:'https://youtu.be/bbbbbbbbbb'+i})
+now+=30000
+let v=await call(0,'poll')
+await call(0,'vote',{ids:[v.tracks.find(t=>!t.mine).key]})
+assert.equal((await call(1,'vote',{ids:[]})).players[1].score,1)
+code=(await call(0,'create',{s})).code
+for(let i=1;i<12;i++)await call(i,'join')
+await call(12,'join',{},true)
+console.log('Multiplayer checks passed')
+
+

@@ -1,0 +1,50 @@
+<svg viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg" fill="#151318" stroke="#151318" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" stroke="none"/></pattern>
+<g id="speaker">
+<circle r="83" fill="#fff7e6"/><circle r="76" fill="#38333f"/><circle r="70" fill="url(#mesh)"/>
+<circle r="56" fill="#151318"/><circle r="49" fill="#484453"/><circle r="44" fill="url(#mesh)"/>
+<path d="M-45 0A45 45 0 0 1 1-45" stroke="#91869d" fill="none" stroke-width="3"/>
+<circle r="32"/><circle r="26" fill="#fff6e2"/><circle r="19" fill="#bda1fb"/><path d="M-11 -4Q-9-11 -3-12" stroke="#fff" fill="none"/>
+<path d="M-64-15Q-58-45-28-59M63 15Q56 44 29 58" fill="none" stroke="#fff6e2" stroke-width="3"/>
+</g>
+<g id="spark"><path d="M0-32Q4-4 24 0Q4 3 0 32Q-4 4-24 0Q-4-4 0-32Z" fill="#ffdf47" stroke-width="4"/></g>
+<g id="knob"><circle r="14"/><circle r="11" cx="-2" cy="-3" fill="#fff7e6" stroke-width="3"/><path d="M-2-4L2-11" stroke-width="3"/></g>
+</defs>
+<ellipse cx="304" cy="403" rx="194" ry="10" stroke="none"/>
+<g transform="translate(290 230) rotate(-10) skewX(-4)">
+<path d="M70-113L-119-230" fill="none" stroke-width="12"/><path d="M68-114L-118-230" stroke="#fff7e6" stroke-width="4"/><circle cx="-119" cy="-230" r="7"/>
+<path d="M-155-96V-168Q-155-181-143-181H114L134-165V-100H99V-149H-121V-96Z"/>
+<path d="M-141-96V-158Q-141-169-129-169H125Q135-169 135-159V-95H113V-147H-119V-96Z" fill="#fff6e6"/>
+<path d="M-213-103L-208-125H-168L-154-114V-90M144-100V-120H175L189-106V-90"/>
+<path d="M-197-98V-116H-155V-97M151-97V-113H188V-97" fill="#ffe147"/>
+<path d="M-96-93V-116H68V-94" fill="#fff6e6"/>
+<path d="M-72-115V-99M-48-115V-99M-24-115V-99M0-115V-99M24-115V-99M48-115V-99"/>
+<path d="M-202 131L-236 99Q-243 93-243 78V-94Q-243-108-228-108H184Q194-108 202-100L232-74Z" fill="#ffabd3"/>
+<path d="M-240-101L-207-77V130L-239 101Q-244 96-244 86V-89Z" fill="#bc337b"/>
+<path d="M-233-44L-222-34M-233-31L-222-21M-233-18L-222-8M-233-5L-222 5M-233 8L-222 18M-233 21L-222 31M-233 34L-222 44" stroke-width="4"/>
+<rect x="-210" y="-84" width="452" height="226" rx="16"/>
+<rect x="-212" y="-87" width="452" height="221" rx="15" fill="#ff5ca5"/>
+<path d="M-201 98V-66Q-201-76-190-76H218" fill="none" stroke="#ffb5da" stroke-width="6"/>
+<rect x="-85" y="-67" width="205" height="41" rx="5"/>
+<path d="M-75-45H111" stroke="#fff7e6" stroke-width="16" stroke-dasharray="2 5"/>
+<path d="M-75-48H111" stroke="#171419" stroke-width="8" stroke-dasharray="0 14"/>
+<path d="M48-62V-31" stroke="#ffda36" stroke-width="4"/>
+<use href="#knob" x="-169" y="-48"/><use href="#knob" x="-124" y="-48"/>
+<rect x="143" y="-61" width="73" height="27" rx="5"/>
+<path d="M151-48H208" stroke="#ffdf47" stroke-width="14" stroke-dasharray="4 6"/>
+<use href="#speaker" transform="translate(-116 48) scale(.985)"/><use href="#speaker" transform="translate(145 48) scale(.985)"/>
+<rect x="-28" y="29" width="85" height="80" rx="5"/>
+<rect x="-23" y="34" width="75" height="60" rx="3" fill="#ffe044" stroke-width="3"/>
+<rect x="-14" y="49" width="57" height="22" rx="10" fill="#fff7e6" stroke-width="3"/>
+<circle cx="-3" cy="60" r="4"/><circle cx="32" cy="60" r="4"/>
+<path d="M-12 93L-5 81H34L41 93M-19 117H49" fill="#fff7e6"/>
+<path d="M-17 14V6M-7 14V-4M3 14V1M13 14V-10M23 14V-4M33 14V6M43 14V-1" stroke-width="6"/>
+</g>
+<path d="M20 104L65 130L48 131L62 161L12 124L34 126Z" fill="#ffdf47" stroke-width="4"/>
+<path d="M490 82L537 18L534 49L567 38L506 100L518 69Z" fill="#ffdf47" stroke-width="4"/>
+<path d="M522 110L563 92M529 126L554 125M44 177L18 166" fill="none" stroke-width="6"/>
+<use href="#spark" x="72" y="59"/><use href="#spark" x="555" y="339"/><use href="#spark" transform="translate(33 337) scale(.66)"/>
+<g transform="translate(410 48) rotate(13)"><path d="M0 0V-38L41-48V-10H37V-35L4-27V0Z"/><ellipse cx="-8" rx="10" ry="7"/><ellipse cx="31" cy="-10" rx="10" ry="7"/></g>
+<g transform="translate(511 404) rotate(18)"><ellipse rx="12" ry="8"/><path d="M10-1V-50Q16-36 33-33L33-22Q21-24 10-32Z"/></g></svg>
+
