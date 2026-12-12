@@ -2,17 +2,21 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#141411"><title>AUX WARS — Multiplayer music battle</title>
+<meta name="description" content="AUX WARS is a multiplayer music battle for 2–12 players. Pick Classic or Underground, find a track and vote blind.">
+<meta property="og:title" content="AUX WARS"><meta property="og:site_name" content="AUX WARS">
+<meta property="og:description" content="Spin the genre. Find your track. Win the vote."><meta property="og:type" content="website">
+<meta property="og:image" content="__BASE_URL__/share.png"><meta property="og:image:alt" content="AUX WARS and the 18-inch Hog Scoop"><meta name="twitter:card" content="summary_large_image">
 <style>__STYLE__</style></head>
 <body>
 <nav aria-label="Game controls">
-<div class="brand"><svg viewBox="0 0 46 32" aria-hidden="true"><path d="M0 13h5v7H0zm8-7h5v21H8zm8-6h5v32h-5zm8 9h5v15h-5zm8-5h5v24h-5zm8 9h5v7h-5z" fill="currentColor"/></svg><span>Multiplayer<span class="hideXS"> music</span> battle</span></div>
-<div class="row actions"><button class="small plain" id="sound" aria-label="Toggle sound"></button><button class="small plain" id="help"></button></div>
+<button class="mini plain" data-home aria-label="AUX WARS main menu"><svg viewBox="0 0 565 244"><use href="#awWord"/></svg><svg viewBox="0 0 660 590"><use href="#awBin"/></svg></button><div class="brand"><svg viewBox="0 0 46 32" aria-hidden="true"><path d="M0 13h5v7H0zm8-7h5v21H8zm8-6h5v32h-5zm8 9h5v15h-5zm8-5h5v24h-5zm8 9h5v7h-5z" fill="currentColor"/></svg><span>Multiplayer<span class="hideXS"> music</span> battle</span></div>
+<div class="row actions"><button class="small plain" id="sound" aria-label="Toggle sound"></button><button class="small plain" id="help" aria-label="How to play"></button><button id="profile" class="small plain" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M8 3H16V11H8ZM3 21V17L7 14H17L21 17V21Z"/></svg></button></div>
 </nav>
 <main>
 <div id="home">
 <div class="hero">
-<h1 class="mark">__MARK__</h1>
-<div class="art">__ART__</div>
+<h1 class="mark"><button class="plain logo" aria-label="AUX WARS main menu" data-home>__MARK__</button></h1>
+<button class="art plain logo" data-home aria-label="Hog Scoop · Main menu">__ART__</button>
 <section class="play stack" aria-label="Enter game">
 <div class="row between meta"><label for="name">Player name</label><span>2–12 players</span></div>
 <div class="row name"><span id="avatar"></span><input autocomplete="nickname" id="name" maxlength="20" placeholder="Enter your nickname" aria-label="Your nickname"><button class="plain" id="dice" title="Change avatar" aria-label="Change avatar"></button></div>
@@ -21,15 +25,14 @@
 </section>
 </div>
 <section aria-labelledby="public" class="browser">
-<div class="row between section"><h2 class="row" id="public"></h2><i aria-hidden="true"></i><button class="plain small" id="refresh"></button></div>
+<div class="row between section"><h2 class="row" id="public"></h2><i aria-hidden="true"></i><select aria-label="Filter by mode" id="filter"><option value="">All modes</option><option>Classic</option><option>Underground</option></select><button class="plain small" id="refresh"></button></div>
 <div class="stack" id="list" aria-live="polite"></div>
 </section>
 </div>
-<div id="game" hidden>
+<section id="panel" hidden></section><div id="game" hidden>
 <div class="row between wrap"><div class="row"><button class="small yellow" id="copy"></button><button class="small" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
 <div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><div id="tools" class="row wrap between"></div><section class="stage stack box" id="stage"></section></div>
 <div class="stack"><section id="players" class="box stack"></section><section class="box stack"><h3>Room chat</h3><div class="chat" id="chat"></div><form class="row" id="send"><input id="message" maxlength="240" placeholder="Say something…" required aria-label="Chat message"><button class="small yellow">Send</button></form></section></div>
-</div></div></main>
+</div></div><footer class="row wrap"><button class="plain small" data-page="legal">Legal</button><button class="plain small" data-page="privacy">Privacy settings</button><button class="plain small" data-page="reports">Reports &amp; complaints</button></footer></main>
 <dialog id="modal"></dialog><div hidden role="status" id="toast"></div>
 <script>__SCRIPT__</script></body></html>
-

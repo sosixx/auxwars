@@ -1,4 +1,4 @@
-<svg viewBox="0 0 565 244" role="img" aria-label="Aux Wars" xmlns="http://www.w3.org/2000/svg">
+<svg id="awWord" viewBox="0 0 565 244" role="img" aria-label="AUX WARS" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <path id="wordA" fill-rule="evenodd" d="M0 112L35 0H121L128 112H77L78 91H55L50 112Z M61 67H78L79 22H74Z"/>
 <path id="wordU" d="M132 0H184V78L189 83H206L210 78V0H263V90L240 112H151L132 93Z"/>

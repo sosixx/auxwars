@@ -1,15 +1,15 @@
 const pools={
-'House & Techno':'Deep House|Minimal House|Microhouse|Acid House|Chicago House|Detroit Techno|Dub Techno|Hardgroove|Tech House|Afro House|Progressive House|French House|Italo House|Ambient Techno|Industrial Techno|Minimal Techno|Ghetto House|Disco House|Lo-Fi House|Hard Techno|Tribal House|Garage House|Electro House|Melodic Techno|Organ House|Acid Techno',
-'UK Underground':'UK Garage|Speed Garage|Jungle|Drum and Bass|Liquid DnB|Deep Rollers|Jump Up|Dubstep|140|Grime|Breakbeat|UK Funky|Bassline|2-Step|Darkside|Hardcore Breaks|Drill|UK Bass|Neurofunk|Ragga Jungle|Dubwise|UK Hardcore|Dub Reggae|Breakstep|Intelligent DnB|Wonky|Drumfunk',
-'Hip-Hop':'Boom Bap|Memphis Rap|Plugg|Cloud Rap|Jazz Rap|Trap|G-Funk|East Coast Rap|West Coast Rap|Conscious Rap|Abstract Hip-Hop|Lo-Fi Hip-Hop|Crunk|Phonk|Southern Hip-Hop|Grime|Drill|Alternative Hip-Hop|Turntablism|Hyphy|Rage Rap|Chopped and Screwed',
-'Old School':'Jazz Fusion|Soul|Funk|Disco|Boogie|Northern Soul|Bebop|Hard Bop|Cool Jazz|Psychedelic Rock|Motown|Ska|Rocksteady|Reggae|Dub Reggae|Afrobeat|Highlife|Classic Rock|Blues|Rock and Roll|New Wave|Post-Punk|Synthpop|Italo Disco|Electro|Swing|Bossa Nova|New Jack Swing|Quiet Storm|Rare Groove',
-Experimental:'Ambient|Experimental Electronic|Trip Hop|Drone|Noise|IDM|Glitch|Vaporwave|Musique Concrète|Dark Ambient|Math Rock|Free Jazz|Art Pop|Avant-Garde Metal|Shoegaze|Post-Rock|Hyperpop|Industrial|Plunderphonics|Electroacoustic|Breakcore|Deconstructed Club',
-Mainstream:'Pop|Dance Pop|Indie Rock|R&B|Country|Rock|K-Pop|J-Pop|Reggaeton|Latin Pop|Afrobeats|Amapiano|Dancehall|EDM|Pop Punk|Indie Pop|Folk|Metal|Alternative Rock|Neo Soul|Singer-Songwriter|Contemporary R&B|House|Trance|Bachata|Salsa|Pop Rap|Disco Pop|Gospel|Grunge',
-'Underground Electronic':'Footwork|Juke|Gqom|Kuduro|Jersey Club|Baltimore Club|Electroclash|Gabber|Hardstyle|Psytrance|Goa Trance|Acid Trance|Balearic Beat|Downtempo|Nu Disco|Happy Hardcore|Leftfield Bass|EBM|Witch House|Skweee|Future Garage|Wave|Hard Dance|Baile Funk'
+ Classic:'House|Techno|Drum and Bass|Hip-Hop|Rap|Pop|Rock|Indie|Jazz|Soul|Funk|Disco|Reggae|Dubstep|Garage|R&B|Metal|Punk|Country|Ambient|Electronic|Trance|Classical|Blues|Grime|Dancehall|Afrobeats'.split('|'),
+ Underground:[
+ 'Minimal House|Microhouse|Deep House|Acid House|Chicago House|French House|Afro House|Garage House|Italo House|Ghetto House|Progressive House|Tribal House|Tech House|Lo-Fi House',
+ 'Detroit Techno|Dub Techno|Hardgroove|Hypnotic Techno|Minimal Techno|Industrial Techno|Acid Techno|Ambient Techno|Electro|Detroit Electro|Electroclash|EBM|Goa Trance|Psytrance|Acid Trance',
+ 'Speed Garage|UK Funky|2-Step Garage|Bassline|Future Garage|Deep Dubstep|140|Breakbeat|Acid Breaks|Nu Skool Breaks|Broken Beat|Big Beat|Breakstep|Funky Breaks',
+ 'Jungle|Atmospheric Jungle|Deep Rollers|Liquid Drum and Bass|Neurofunk|Techstep|Halftime|Ragga Jungle|Drumfunk|Jump Up|Darkside Jungle|Jungle Tekno|Breakcore|UK Hardcore|Happy Hardcore|Gabber|Hardstyle|Speedcore',
+ 'Dub Reggae|Roots Reggae|Steppers|Rocksteady|Lovers Rock|Ska|Digital Dancehall|Dub Poetry|Trip Hop|Boom Bap|Memphis Rap|Plugg|Cloud Rap|G-Funk|Chopped and Screwed|Jazz Rap|Abstract Hip-Hop|Crunk|Phonk|Hyphy|UK Drill|Turntablism|Rage Rap',
+ 'Jazz Fusion|Bebop|Free Jazz|Hard Bop|Spiritual Jazz|Acid Jazz|Rare Groove|Northern Soul|Neo Soul|New Jack Swing|Quiet Storm|Boogie|Italo Disco|Nu Disco|Hi-NRG|Balearic Beat',
+ 'IDM|Glitch|Drone|Dark Ambient|Musique Concrète|Deconstructed Club|Vaporwave|Witch House|Footwork|Juke|Jersey Club|Baltimore Club|Baile Funk|Gqom|Kuduro|Amapiano|Highlife|Afrobeat|Bossa Nova|Post-Punk|Shoegaze|Math Rock|Post-Rock|No Wave|Dream Pop|Krautrock|Dub Metal|Sludge Metal|Grindcore'
+ ].join('|').split('|')
 }
-for(const k in pools)pools[k]=pools[k].split('|')
-pools['All Genres']=[...new Set(Object.values(pools).flat())]
-pools['Underground Electronic'].push(...pools['House & Techno'],...pools['UK Underground'])
-const poolNames=['All Genres','Underground Electronic','House & Techno','UK Underground','Hip-Hop','Old School','Experimental','Mainstream','Custom Genre Pool']
-const defaults={public:false,pool:'All Genres',custom:[],rounds:5,search:90,listen:30,ranked:false}
-
+const poolNames=Object.keys(pools)
+const defaults={public:false,pool:'Classic',rounds:5,search:90,listen:60,ranked:false}
+const policyVersion='2026-12-12.1'

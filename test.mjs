@@ -3,20 +3,19 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import './scripts/build.mjs'
 const {default:app}=await import('./dist/server/index.js')
-const sql=new DatabaseSync(':memory:')
-sql.exec(readFileSync('drizzle/0001.sql','utf8'))
-const DB={prepare(q){const s=sql.prepare(q);return {bind(...v){return {run:()=>({meta:s.run(...v)}),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}}}
+import {database} from './scripts/db.mjs'
+const DB=database()
 let now=Date.now(),code
 Date.now=()=>now
 globalThis.fetch=async url=>Response.json({title:'Song '+url.slice(-2),author_name:'Artist'})
 const users=Array.from({length:13},()=>crypto.randomUUID())
 async function call(i,action,data={},bad=false){
- let req=new Request('https://example.org/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,name:'Player '+i,token:users[i],round:1,code,...data})})
+ let req=new Request('https://example.org/api',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({action,adult:true,name:'Player '+i,token:users[i],round:1,code,...data})})
  let res=await app.fetch(req,{DB}),r=await res.json()
  assert.equal(res.ok,!bad,action+' '+(r.error||''))
  return r
 }
-let s={public:true,pool:'All Genres',custom:[],rounds:2,search:30,listen:15,ranked:true}
+let s={public:true,pool:'Classic',custom:[],rounds:2,search:30,listen:15,ranked:true}
 code=(await call(0,'create',{s})).code
 assert.equal((await call(1,'list'))[0].code,code)
 await Promise.all([1,2].map(i=>call(i,'join')))
@@ -117,3 +116,33 @@ now+=5000
 room=await call(0,'poll')
 assert.equal(room.phase,'results')
 console.log('Practice rooms passed')
+s={public:false,pool:'Underground',rounds:2,search:30,ranked:false}
+for(const phase of ['lobby','spin','submit','listen','vote','results']){
+ let room=await call(0,'create',{s})
+ code=room.code
+ assert.equal(room.s.listen,60)
+ for(const i of [1,2])await call(i,'join')
+ if(phase!=='lobby'){
+ for(let i=0;i<3;i++)await call(i,'ready')
+ await call(0,'start')
+ if(phase!=='spin')now+=8000
+ if(['listen','vote','results'].includes(phase)){
+ for(let i=0;i<3;i++)await call(i,'submit',{url:'https://youtu.be/dddddddddd'+i})
+ if(phase!=='listen')now+=180000
+ if(phase==='results')now+=40000
+ }
+ }
+ assert.equal((await call(0,'poll')).phase,phase)
+ await call(1,'poll')
+ await call(0,'leave')
+ let peer=await call(1,'poll')
+ assert.equal(peer.phase,phase)
+ assert.equal(peer.host,peer.me)
+ assert.equal(peer.players.length,2)
+ assert.equal((await call(2,'poll')).players.length,2)
+ await call(0,'poll',{},true)
+ await call(1,'leave')
+ assert.equal((await call(2,'poll')).phase,'lobby')
+ await call(2,'leave')
+}
+console.log('Explicit exits and host migration in lobby and all timed phases passed')

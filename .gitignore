@@ -3,3 +3,4 @@ site.tar.gz
 dist/
 *.sqlite*
 .env
+node_modules/

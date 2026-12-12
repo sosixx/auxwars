@@ -1,10 +1,13 @@
 import {mark,art,css} from './print.mjs'
 import {readFileSync,writeFileSync,mkdirSync,cpSync} from 'node:fs'
+import {build} from 'esbuild'
 const src=file=>readFileSync('worker/'+file,'utf8')
 const genres=src('genres.js')
-const page=src('page.html').replace('__ART__',()=>art).replace('__MARK__',()=>mark).replace('__STYLE__',()=>css).replace('__SCRIPT__',()=>genres+src('client.js')+'\n'+src('game.js'))
-new Function(genres+src('client.js')+'\n'+src('game.js'))
+const client=[genres,src('legal.js'),src('client.js'),src('profile.js'),src('media.js'),src('game.js')].join('\n')
+new Function(client)
+const page=src('page.html').replace('__ART__',()=>art).replace('__MARK__',()=>mark).replace('__STYLE__',()=>css+src('account.css')).replace('__SCRIPT__',()=>client)
 mkdirSync('dist/server',{recursive:true})
 cpSync('.openai/hosting.json','dist/.openai/hosting.json')
 cpSync('drizzle','dist/drizzle',{recursive:true})
-writeFileSync('dist/server/index.js',genres+'\n'+src('server.js')+'\nconst page='+JSON.stringify(page))
+const source=[genres,src('auth.js'),src('community.js'),src('server.js'),'const page='+JSON.stringify(page),'const share='+JSON.stringify(readFileSync('worker/share.png').toString('base64'))].join('\n')
+await build({stdin:{contents:source,resolveDir:process.cwd()},format:'esm',bundle:true,platform:'browser',external:['node:*'],conditions:['worker'],minify:true,define:{'process.env.NODE_ENV':'"production"'},outfile:'dist/server/index.js'})

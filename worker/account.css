@@ -1,0 +1,80 @@
+/* Player menu and room controls */
+.logo,.mini{padding:0;cursor:pointer;transition:transform .14s}
+.logo{width:100%;pointer-events:auto;overflow:visible}
+.logo:hover,.mini:hover{transform:translateY(-2px) rotate(-.7deg)}
+.mini{width:145px;gap:3px;display:none;justify-content:flex-start}
+.mini svg:first-child{width:85px;height:41px}.mini svg:last-child{width:53px;height:49px}
+body:has(#game:not([hidden])) .brand,.reading .brand,.reading #home,.reading #game{display:none}
+body:has(#game:not([hidden])) .mini,.reading .mini{display:flex}
+.actions #profile{order:3;min-width:32px}
+#profile>svg{width:24px;height:24px}
+.facet,.photo{display:inline-flex;vertical-align:middle;width:38px;height:38px;flex:none}
+.facet svg{width:100%;height:100%}
+.photo{object-fit:cover;border-radius:0;transform:none;clip-path:var(--cut)}
+#filter,#statMode{width:auto;font:var(--mono);padding:8px 32px 8px 9px}
+#filter{background-color:transparent}
+#tools:empty{display:none}
+footer{border-top:1px solid var(--rule);margin-top:30px;padding:12px 0;column-gap:26px!important}
+footer .plain.small{color:var(--dust)}
+footer .small:hover{color:var(--hot)}
+.mode{margin:0;padding:0;border:none;min-width:0}
+.mode legend{font:var(--mono);text-transform:uppercase;margin-bottom:6px}
+.mode label{display:grid;grid-template-columns:18px auto;align-items:center;gap:8px;background:var(--black);padding:10px 12px;border-left:4px solid var(--rule);cursor:pointer}
+.mode input{accent-color:var(--hot);width:16px;margin:0}
+.mode strong{font:italic 800 1.3rem Press,sans-serif;letter-spacing:.02em}
+.mode label:has(input:checked){border-color:var(--hot);background:#30251c}
+.mode span{grid-column:1/-1;text-transform:none;letter-spacing:0;color:var(--dust);font-size:.85rem}
+#panel{max-width:745px;margin:32px auto;min-height:48vh;overflow-wrap:anywhere}
+#panel>div:first-child{border-bottom:2px solid var(--hot);padding-bottom:10px;margin-bottom:22px}
+#panel h1{font-size:clamp(1.85rem,4vw,2.75rem)}
+#panel h2{font-size:1.8rem}
+#panel>.row{margin-bottom:18px}
+#panel>.row .small{flex:none}
+.sheet{border-block:1px solid var(--rule);padding-block:18px;margin-block:14px}
+#authForm{max-width:505px;border-top:0}
+.record .photo,.record .facet{width:64px;height:64px}
+.faces button{background:none;min-width:40px;padding:4px;clip-path:none}
+.faces button:focus,.faces button:hover{background:#48473e!important}
+.record h2{text-transform:none}
+dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:0}
+dt,dd{padding:6px 0;border-bottom:1px dotted var(--rule);font:var(--mono)}
+dd{color:var(--signal);text-align:right;margin:0}
+#file{white-space:normal}
+textarea{display:block;background:var(--black);color:var(--bone);font:var(--mono);border:1px solid #777669;padding:13px;resize:vertical;width:100%;min-height:115px;margin-top:8px}
+.flag{color:var(--dust);padding-inline:4px}
+.chat .row{align-items:flex-start}
+.chat .row span:last-child{min-width:0;overflow-wrap:anywhere}
+.chat .face,.chat .facet{width:25px;height:25px}
+#players .row>b:last-of-type{white-space:nowrap}
+.paper{max-width:68ch}
+.paper h2,.paper h3{margin:25px 0 9px}
+.paper p{line-height:1.63;margin-bottom:11px}
+details{border-bottom:1px solid var(--rule);padding:8px 0}
+summary{cursor:pointer;font:var(--mono);color:var(--signal)}
+summary:hover{color:var(--hot)}
+#panel .links{display:flex;flex-direction:column;align-items:flex-start}
+#panel .links button{border-bottom:1px solid var(--rule);justify-content:flex-start;width:100%;padding:14px 0;text-align:left}
+#panel .links button:before{content:'';width:8px;height:8px;background:var(--hot)}
+#stage #timer,#timer{font-size:1rem;font-variant-numeric:tabular-nums}
+#playerBox iframe{min-width:200px}
+@media(max-width:600px){
+.actions{gap:10px}.actions:before{display:none}
+#profile .photo,#profile .facet{width:28px;height:28px}
+#filter{font-size:.79rem;max-width:124px}
+.section{flex-wrap:wrap}.section i{display:none}
+#panel{margin-top:20px}
+.mini{width:116px}.mini svg:first-child{width:66px}.mini svg:last-child{width:44px}
+.mode label{padding:9px 6px;gap:4px}.mode strong{font-size:1.1rem}
+.mode label span{font-size:.81rem}.mode .grid{gap:6px}
+#panel>div:first-child{flex-wrap:wrap}
+#panel .small{white-space:normal}
+footer{column-gap:14px!important}
+}
+@media(max-width:415px){
+#help{font-size:0;gap:0;min-width:24px}
+#help svg{width:22px;height:22px}
+.mode .grid{grid-template-columns:1fr}
+.section #public{width:100%}.section{gap:3px}
+#game #players .flag{padding-inline:2px}
+#round{font-size:.8rem}
+}

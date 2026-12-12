@@ -9,7 +9,7 @@ refresh:'M21 10a9 9 0 1 0-1 7M21 4v6h-6',copy:'M8 8h13v13H8zM4 16H3V3h13v1'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><path d="'+icons[k]+'"/></svg>'
 const colors=['#dfea48','#ff692c','#a9d4b8','#e5c99e','#eb926c','#eee9da']
 const face=i=>'<span class="face" style="background:'+colors[i]+'"><svg viewBox="0 0 30 30" fill="none" stroke="#141218" stroke-width="2.6" stroke-linecap="round"><path d="'+['M10 8v5M20 8v5M7 17q8 13 16 0','M6 11l6-2M18 9l6 2M7 17q8 13 16 0','M4 10h22M6 11q4 11 8 0M16 11q4 11 8 0M11 20h8','M6 8l6 6m0-6-6 6M18 8l6 6m0-6-6 6M8 19q6 7 14-1','M7 12l5-2M20 8v5M8 17q8 13 15-1','M10 8v5M20 8v5M11 21a4 4 0 1 1 8 0Z'][i]+'"/></svg></span>'
-let avatar=+localStorage.avatar||0,token=localStorage.player||(localStorage.player=crypto.randomUUID()),state,stamp='',offset=0,busy=false,ballot=[],audio,muted=localStorage.mute==='1',notice,pending,previous=0
+let avatar=+sessionStorage.avatar||0,token=localStorage.player||(localStorage.player=crypto.randomUUID()),state,stamp='',offset=0,busy=false,ballot=[],audio,muted=sessionStorage.mute==='1',notice,pending,previous=0
 function ping(hz=540,d=.09){
  if(muted||!window.AudioContext)return
  audio??=new AudioContext()
@@ -23,11 +23,11 @@ function dialog(title,html){
  let m=$('modal');document.body.append($('toast'));m.innerHTML='<div class="stack"><div class="row between"><h2>'+title+'</h2><button class="plain" aria-label="Close" id="close">✕</button></div>'+html+'</div>';on('close',()=>m.close());m.showModal()
 }
 function sound(){$('sound').innerHTML=icon(muted?'mute':'sound')+'<span>Sound '+(muted?'off':'on')+'</span>';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'Enable sound effects':'Mute sound effects'}
-sound();on('sound',()=>{muted=!muted;localStorage.mute=+muted;sound();ping()})
+sound();on('sound',()=>{muted=!muted;sessionStorage.mute=+muted;sound();ping()})
 $('help').innerHTML=icon('help')+' How to play'
-on('help',()=>dialog('How to play',`<p><b>Get 2–12 players together.</b> Pick a nickname, create a room or join with a code. Everyone readies up, then the host starts.</p><p><b>Spin & dig.</b> Find a track that fits the genre before time runs out. Submit a YouTube video or Spotify track. Miss the timer and you can still vote.</p><p><b>Listen blind.</b> The room hears the same anonymous lineup in random order. Press play if prompted.</p><p><b>Vote.</b> One vote earns a track one point. Ranked rooms give 3, 2 and 1 points in order. No self-votes. Ties share the win.</p><p><b>Duos.</b> By readying up you agree to judge each other’s picks. Give one encore point if you’d replay the track, or pass. Highest total wins.</p>`))
-$('avatar').innerHTML=face(avatar);$('name').value=localStorage.nickname||''
-$('dice').innerHTML=icon('dice');on('dice',()=>{avatar=(avatar+1)%6;localStorage.avatar=avatar;$('avatar').innerHTML=face(avatar)})
+on('help',()=>dialog('How to play',`<p><b>Get 2–12 players together.</b> Pick a nickname, create a room or join with a code. Everyone readies up, then the host starts.</p><p><b>Spin & dig.</b> Find a track that fits the genre before time runs out. Submit a compatible track link. Miss the timer and you can still vote.</p><p><b>Listen blind.</b> The room hears the same anonymous lineup in random order. Press play if prompted.</p><p><b>Vote.</b> One vote earns a track one point. Ranked rooms give 3, 2 and 1 points in order. No self-votes. Ties share the win.</p><p><b>Duos.</b> By readying up you agree to judge each other’s picks. Give one encore point if you’d replay the track, or pass. Highest total wins.</p>`))
+$('avatar').innerHTML=face(avatar);$('name').value=sessionStorage.nickname||''
+$('dice').innerHTML=icon('dice');on('dice',()=>{avatar=(avatar+1)%6;sessionStorage.avatar=avatar;$('avatar').innerHTML=face(avatar)})
 $('create').innerHTML=icon('plus')+' Create room';$('join').innerHTML=icon('join')+' Join room'
 $('public').innerHTML=icon('globe')+' Public lobbies';$('refresh').innerHTML=icon('refresh')+' Refresh'
 async function api(action,data={}){
@@ -37,39 +37,42 @@ async function api(action,data={}){
 async function list(){
  if(state)return
  try{
- let rows=await api('list')
- $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s room</b><p>${esc(r.pool)}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No public rooms yet. Create a room to start a battle.</div>'
+ let rows=(await api('list')).filter(r=>!$('filter').value||r.pool===$('filter').value)
+ $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s room</b><p>${esc(r.pool)}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No matching public rooms. Create a room to start a battle.</div>'
  }catch{$('list').innerHTML='<div class="empty center">Lobby browser offline. Refresh to reconnect.</div>'}
 }
 $('list').onclick=e=>{if(e.target.dataset.room)join(e.target.dataset.room)}
+$('filter').onchange=list
 on('refresh',async()=>{$('refresh').disabled=true;$('refresh').textContent='Checking…';await list();setTimeout(()=>{$('refresh').innerHTML=icon('refresh')+' Refresh';$('refresh').disabled=false},400)})
-function exitRoom(){state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
+function exitRoom(){closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
 async function act(action,data={}){
- if(busy&&action==='poll')return
+ if(busy&&['poll','create','join'].includes(action))return
  let seq=++previous
  busy=true
  try{
  let r=await api(action,data)
  if(seq!==previous)return
- if(action==='leave'){exitRoom();return}
+ if(action==='leave'){exitRoom();return true}
  if(['join','create'].includes(action)){
  $('modal').close();sessionStorage.room=r.code;history.replaceState(null,'','/?room='+r.code)
  }
- if(!state||state.phase!==r.phase)window.scrollTo(0,0);state=r;offset=r.now-Date.now();render(r)
+ if(!panelOpen()&&(!state||state.phase!==r.phase))window.scrollTo(0,0);state=r;offset=r.now-Date.now();render(r)
  return true
  }catch(e){
+ if(action==='leave'&&['Session expired','Room not found'].includes(e.message)){exitRoom();return true}
  if(action==='poll'){
- if(['Session expired','Room not found'].includes(e.message)){exitRoom();toast(e.message)}
+ if(['Session expired','Room not found'].includes(e.message)||e.message.startsWith('Play suspended')){exitRoom();toast(e.message)}
  else $('timer').textContent='Reconnecting…'
  }else toast(e.message)
  }finally{if(seq===previous)busy=false}
 }
 function enter(action,data){
- let name=($('nick')?.value??$('name').value).trim()
+ if(!info.user&&sessionStorage.adult!=='yes'&&!$('modal').querySelector('[name=age]:checked'))return toast('Confirm your age before joining.')
+ let name=info.user?.name||($('nick')?.value??$('name').value).trim()
  if(!name){$('nick')?.focus();return toast('Pick a nickname first')}
- localStorage.nickname=name;$('name').value=name;return act(action,{...data,name,avatar})
+ sessionStorage.nickname=name;$('name').value=name;sessionStorage.adult='yes';return act(action,{...data,name,avatar,adult:true})
 }
-const nick=()=>'<label>Nickname<input id="nick" required maxlength="20" placeholder="Your nickname" value="'+esc($('name').value)+'"></label>'
+const nick=()=>'<label>Nickname<input id="nick" required maxlength="20" placeholder="Your nickname" '+(info.user?'readonly ':'')+'value="'+esc($('name').value)+'"></label>'+(sessionStorage.adult==='yes'||info.user?'':'<label class="row"><input type="checkbox" name="age" required> I am 18 or older</label>')
 function join(code=''){
  dialog('Join room',`<form id="joinform" class="stack">${nick()}<label>Room code<input required id="code" maxlength="6" placeholder="ABC123" style="text-transform:uppercase" value="${esc(code)}"></label><button class="pink">Join room</button></form>`)
  $('joinform').onsubmit=e=>{e.preventDefault();enter('join',{code:$('code').value.trim()})}
@@ -80,19 +83,26 @@ function settings(s=defaults){
  let field=(k,label,options,unit='')=>`<label>${label}<select id="${k}">${options.map(v=>`<option value="${esc(v)}" ${v===s[k]?'selected':''}>${esc(v)}${unit}</option>`).join('')}</select></label>`
  dialog(state?'Room settings':'Create room',`<form id="setup" class="stack">${state?'':nick()}
  <div class="grid"><label>Visibility<select id="visibility"><option>Private</option><option ${s.public?'selected':''}>Public</option></select></label>${field('rounds','Rounds',[1,2,3,5,7,10])}</div>
- ${field('pool','Genre pool',poolNames)}<div id="custom">${pools['All Genres'].sort().map(g=>`<label class="row"><input type="checkbox" value="${esc(g)}" ${s.custom.includes(g)?'checked':''}>${esc(g)}</label>`).join('')}</div>
+ <fieldset class="mode"><legend>Game mode</legend><div class="grid">${poolNames.map((k,i)=>`<label><input type="radio" name="pool" value="${k}" ${s.pool===k?'checked':''}><strong>${k}</strong><span>${i?'Microhouse, dub techno, jungle':'House, hip-hop, pop'} · ${pools[k].length} genres</span></label>`).join('')}</div></fieldset>
  <div class="grid">${field('search','Search time',[30,60,90,120,180],' sec')}${field('listen','Per track',[15,30,45,60,90],' sec')}</div>
  <label class="row"><input type="checkbox" id="ranked" ${s.ranked?'checked':''}> Ranked voting (3+ players)</label>
  <button class="yellow">${state?'Save & reset ready status':'Create room'}</button></form>`)
- ;($('pool').onchange=()=>$('custom').hidden=$('pool').value!==poolNames.at(-1))()
  $('setup').onsubmit=async e=>{
  e.preventDefault()
- let s={pool:$('pool').value,custom:[...document.querySelectorAll('#custom :checked')].map(x=>x.value),listen:+$('listen').value,search:+$('search').value,rounds:+$('rounds').value,public:$('visibility').selectedIndex===1,ranked:$('ranked').checked}
+ let s={pool:$('setup').elements.pool.value,listen:+$('listen').value,search:+$('search').value,rounds:+$('rounds').value,public:$('visibility').selectedIndex===1,ranked:$('ranked').checked}
  if(state){if(await act('settings',{s}))$('modal').close()}else enter('create',{s})
  }
 }
 on('create',()=>settings())
-on('leave',()=>{dialog('Leave room?','<p>You’ll give up your spot in this game.</p><button id="yes" class="pink">Leave room</button>');on('yes',async()=>{if(await act('leave'))$('modal').close()})})
+function mainMenu(){
+ if(!state){$('modal').close();closePanel();list();history.replaceState(null,'','/');window.scrollTo(0,0);return}
+ dialog('Leave room?', '<p>You’ll give up your spot. The other players can keep going.</p><div class="grid"><button id="stay">Cancel</button><button id="yes" class="yellow">Leave room</button></div>')
+ on('stay',()=>$('modal').close())
+ on('yes',async()=>{ $('yes').disabled=true; if(!await act('leave')&&$('yes'))$('yes').disabled=false })
+}
+on('leave',mainMenu)
+document.querySelectorAll('[data-home]').forEach(el=>el.onclick=mainMenu)
+
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied!')}catch{prompt('Copy this invitation',t)}}
 on('copy',()=>copy(state.code));on('invite',()=>copy(location.origin+'/?room='+state.code))
 $('send').onsubmit=async e=>{e.preventDefault();if(await act('chat',{message:$('message').value}))$('message').value=''}
@@ -128,13 +138,13 @@ function adminPanel(){
  <option value="2" ${current!==1?'selected':''}>2 bots · DJ Echo & MC Orbit</option></select></label>
  <p>Practice bots pick from a sample playlist and vote randomly. Their picks may fall outside the genre.</p>
  <p class="sub">Only the host can use these tools in a private room. Skip a timer or try a sample track during the game.</p>
- ${state?'':'<p class="sub">1 round · 60s to pick · 15s per track</p>'}
+ ${state?'':'<p class="sub">1 round · 60s to pick · 60s per track</p>'}
  <button class="yellow">${state?'Apply & reset ready status':'Create practice room'}</button></form>`)
  if(!state&&!$('nick').value)$('nick').value='DJ Test'
  $('practice').onsubmit=async e=>{
  e.preventDefault()
  const bots=+$('bots').value
- if(!state)return enter('create',{bots,s:{...defaults,rounds:1,listen:15,search:60}})
+ if(!state)return enter('create',{bots,s:{...defaults,rounds:1,listen:60,search:60}})
  if(await act('bots',{bots}))$('modal').close()
  }
 }
