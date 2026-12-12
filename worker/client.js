@@ -118,3 +118,43 @@ function wheel(r){
  frame()
 }
 
+function adminPanel(){
+ const current=state?.players.filter(p=>p.bot).length||0
+ dialog('Admin tools',`<form class="stack" id="practice">
+ ${state?'':nick()}
+ <label>Practice players<select id="bots">
+ ${state?'<option value="0">No bots</option>':''}
+ <option value="1" ${current===1?'selected':''}>1 bot · DJ Echo</option>
+ <option value="2" ${current!==1?'selected':''}>2 bots · DJ Echo & MC Orbit</option></select></label>
+ <p>Practice bots pick from a sample playlist and vote randomly. Their picks may fall outside the genre.</p>
+ <p class="sub">Only the host can use these tools in a private room. Skip a timer or try a sample track during the game.</p>
+ ${state?'':'<p class="sub">1 round · 60s to pick · 15s per track</p>'}
+ <button class="yellow">${state?'Apply & reset ready status':'Create practice room'}</button></form>`)
+ if(!state&&!$('nick').value)$('nick').value='DJ Test'
+ $('practice').onsubmit=async e=>{
+ e.preventDefault()
+ const bots=+$('bots').value
+ if(!state)return enter('create',{bots,s:{...defaults,rounds:1,listen:15,search:60}})
+ if(await act('bots',{bots}))$('modal').close()
+ }
+}
+on('admin',adminPanel)
+function adminControls(r,host){
+ const tools=$('tools'),practice=r.players.some(x=>x.bot)
+ tools.innerHTML=''
+ if(r.s.public)return
+ if(r.phase==='lobby'&&host){
+ tools.innerHTML='<b>'+(practice?'Practice room':'Host controls')+'</b><button class="small" id="manage">⚙ Admin · Bots</button>'
+ on('manage',adminPanel)
+ }else if(practice){
+ tools.innerHTML='<b>Practice room</b>'
+ if(!host||!r.end)return
+ if(r.phase==='submit'&&!r.submitted){
+ tools.insertAdjacentHTML('beforeend','<button class="small yellow" id="sample">Use sample track</button>')
+ on('sample',()=>act('sample'))
+ }
+ const label={spin:'Skip spin',submit:'End picks',listen:'Skip track',vote:'Close voting',results:'Continue'}
+ tools.insertAdjacentHTML('beforeend','<button class="small" id="skip">'+label[r.phase]+'</button>')
+ on('skip',()=>act('skip',{phase:r.phase,start:r.start}))
+ }
+}

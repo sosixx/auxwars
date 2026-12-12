@@ -1,4 +1,4 @@
-# Genre Clash
+# Aux Wars
 
 Run from this folder with Node 24 or newer. No package installation required.
 
@@ -24,3 +24,9 @@ Rooms poll about once a second. Reloading restores the seat using the same brows
 
 Run node test.mjs for deterministic gameplay checks using SQLite, an accelerated clock and stubbed provider metadata. Run node scripts/build.mjs and node scripts/validate-artifact.mjs to generate and verify the Worker. The D1 schema is in drizzle/0001.sql.
 
+
+## Admin tools
+
+Choose Admin · Test with bots on the home screen to start a private practice room. Use the suggested DJ Test nickname or type your own. Ready up and start the battle. Choose one bot to test encore scoring, or two for regular voting. Change voting and timing in Settings. In a private lobby, the host can add or remove bots through Admin · Bots. Public rooms exclude bots.
+
+DJ Echo and MC Orbit use a fixed playlist of YouTube links and vote randomly. These test picks do not attempt to match every genre. During a bot game the host can choose a sample for their own submission and skip timed phases. Ending picks or closing voting early forfeits any outstanding human submissions or votes.

@@ -70,8 +70,49 @@ function finish(r,n){
  }
  phase(r,'results',n,14)
 }
+
+const samples=[
+ ['FGBhQbmPwH8','One More Time','Daft Punk'],
+ ['5NV6Rdv1a3I','Get Lucky','Daft Punk feat. Pharrell Williams & Nile Rodgers'],
+ ['y6120QOlsfU','Sandstorm','Darude'],
+ ['9EcjWd-O4jI','Pump Up The Jam','Technotronic'],
+ ['4JkIs37a2JE','Virtual Insanity','Jamiroquai'],
+ ['etviGf1uWlg','Groove Is In The Heart','Deee-Lite'],
+ ['0J2QdDbelmY','Seven Nation Army','The White Stripes'],
+ ['L_jWHffIx5E','All Star','Smash Mouth'],
+ ['dQw4w9WgXcQ','Never Gonna Give You Up','Rick Astley']
+]
+function samplePick(r,p){
+ const available=samples.filter(([id])=>!r.tracks.some(t=>t.id===id))
+ if(!available.length)return
+ const [id,title,artist]=available[random(available.length)]
+ r.tracks.push({provider:'YouTube',id,title,artist,art:'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg',url:'https://www.youtube.com/watch?v='+id,key:crypto.randomUUID(),by:p.id})
+}
+function bots(r,count){
+ const people=r.players.filter(p=>!p.bot&&!p.left)
+ check(!r.s.public&&[0,1,2].includes(count)&&people.length+count<=12,'Bots require a private room with enough seats.')
+ r.players=people
+ for(const p of people)p.ready=false
+ for(let i=0;i<count;i++){
+ let name=['DJ Echo','MC Orbit'][i]
+ while(r.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name+='!'
+ r.players.push({bot:true,id:crypto.randomUUID(),name,ready:true,avatar:i+2,score:0})
+ }
+}
+function botTurns(r,n){
+ let i=0
+ for(const p of r.players.filter(x=>x.bot)){
+ if(n-r.start<1800+1400*i++&&n<r.end)continue
+ if(r.phase==='submit'&&!r.tracks.some(t=>t.by===p.id))samplePick(r,p)
+ if(r.phase==='vote'&&!p.vote){
+ const count=r.players.length===2?random(2):r.s.ranked?3:1
+ p.vote=shuffle(options(r,p)).slice(0,count).map(t=>t.key)
+ }
+ }
+}
 function advance(r,n){
  for(let i=0;i<200;i++){
+ botTurns(r,n)
  let due=r.end&&n>=r.end,at=due?r.end:n
  if(r.phase==='spin'&&due)phase(r,'submit',at,r.s.search)
  else if(r.phase==='submit'&&(due||r.players.every(p=>p.left||r.tracks.some(t=>t.by===p.id)))){
@@ -90,10 +131,10 @@ function advance(r,n){
 }
 function update(r,b,n,track){
  let a=b.action,P=r.players
- if(r.phase==='lobby')r.players=P=P.filter(p=>!p.left&&(p.token===b.token||n-p.seen<90000))
+ if(r.phase==='lobby')r.players=P=P.filter(p=>!p.left&&(p.bot||p.token===b.token||n-p.seen<90000))
  let p=P.find(x=>x.token===b.token&&!x.left)
  if(!p&&['create','join'].includes(a)){
- P.forEach(x=>x.ready=false)
+ P.forEach(x=>x.ready=!!x.bot)
  check(r.phase==='lobby','Game already started')
  check(P.length<12,'Room full')
  let name=String(b.name||'').trim()
@@ -102,22 +143,32 @@ function update(r,b,n,track){
  }
  check(p,'Session expired')
  if(n-p.seen>6000)p.seen=n
- if(!P.some(x=>x.id===r.host&&active(x,n)))r.host=P.find(x=>active(x,n))?.id
+ if(!P.some(x=>x.id===r.host&&active(x,n)))r.host=P.find(x=>!x.bot&&active(x,n))?.id
  advance(r,n)
  const host=p.id===r.host,lobby=r.phase==='lobby'
- if(a==='leave'){
+ const practice=P.some(x=>x.bot)
+ if(a==='bots'||(a==='create'&&b.bots)){
+ check(lobby&&host)
+ bots(r,b.bots);P=r.players
+ }else if(a==='sample'){
+ check(host&&practice&&r.phase==='submit'&&r.round===b.round&&!r.tracks.some(t=>t.by===p.id))
+ samplePick(r,p)
+ }else if(a==='skip'){
+ check(host&&practice&&r.end&&r.start===b.start&&r.phase===b.phase,'This stage has already changed.')
+ r.end=n
+ }else if(a==='leave'){
  p.left=true;p.ready=false
- if(host)r.host=P.find(x=>active(x,n))?.id
+ if(host)r.host=P.find(x=>!x.bot&&active(x,n))?.id
  }else if(a==='chat'){
  let message=String(b.message||'').trim()
  check(message&&message.length<=240&&n-(p.last||0)>500,'Wait a moment or shorten your message')
  p.last=n;r.chat=[...r.chat,{name:p.name,message}].slice(-50)
  }else if(a==='settings'){
- check(lobby&&host);r.s=configure(b.s);P.forEach(x=>x.ready=false)
+ check(lobby&&host);r.s=configure(b.s);check(!practice||!r.s.public,"Remove bots before making this room public.");P.forEach(x=>x.ready=!!x.bot)
  }else if(a==='ready'){
  check(lobby);p.ready=!p.ready
  }else if(a==='start'){
- check(host&&lobby&&P.length>=2&&P.every(x=>x.ready&&active(x,n)),'All players must be ready')
+ check(host&&lobby&&P.length>=2&&P.every(x=>x.ready&&(x.bot||active(x,n))),'All players must be ready')
  spin(r,n)
  }else if(a==='submit'){
  check(r.phase==='submit'&&b.round===r.round&&!r.tracks.some(t=>t.by===p.id))
@@ -130,13 +181,13 @@ function update(r,b,n,track){
  }else if(a==='reset'){
  check(host&&r.phase==='final')
  Object.assign(r,{round:0,tracks:[],used:[],genre:null})
- P.forEach(x=>Object.assign(x,{score:0,ready:false,vote:null,delta:0}))
+ P.forEach(x=>Object.assign(x,{score:0,ready:!!x.bot,vote:null,delta:0}))
  phase(r,'lobby',n)
  }
  advance(r,n)
  let reveal=['results','final'].includes(r.phase)
  return {now:n,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,genre:r.genre,wheel:r.wheel,index:r.index,chat:r.chat,count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
- players:P.filter(x=>!lobby||!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name,avatar,score,ready,delta,online:active(rest,n)})),
+ players:P.filter(x=>!lobby||!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name,avatar,score,ready,delta,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
  tracks:r.tracks.filter((t,i)=>reveal||r.phase==='vote'||r.phase==='listen'&&i<=r.index||t.by===p.id&&r.phase==='submit').map(({by,...t})=>({...t,mine:by===p.id,by:reveal?by:undefined}))}
 }
 async function api(b,env){

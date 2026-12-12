@@ -68,3 +68,52 @@ await call(12,'join',{},true)
 console.log('Multiplayer checks passed')
 
 
+// Practice rooms use the same server phases and scoring as ordinary games.
+await call(0,'create',{s,bots:2},true)
+const practice={...s,public:false,rounds:1,ranked:false}
+let room=await call(0,'create',{s:practice,bots:2})
+code=room.code
+assert.equal(room.players.filter(p=>p.bot&&p.ready).length,2)
+await call(1,'join')
+await call(1,'bots',{bots:0},true)
+await call(0,'settings',{s},true)
+await call(1,'leave')
+await call(0,'ready')
+room=await call(0,'start')
+async function skip(r){return call(0,'skip',{phase:r.phase,start:r.start})}
+room=await skip(room)
+assert.equal(room.phase,'submit')
+room=await call(0,'sample')
+now+=5000
+room=await call(0,'poll')
+assert.equal(room.phase,'listen')
+assert.equal(room.count,3)
+for(let i=0;i<3;i++){
+ assert.equal(room.index,i)
+ assert(!room.tracks.some(t=>t.by))
+ now+=1000
+ room=await skip(room)
+}
+assert.equal(room.phase,'vote')
+room=await call(0,'vote',{ids:[room.tracks.find(t=>!t.mine).key]})
+now+=4500
+room=await call(0,'poll')
+assert.equal(room.phase,'results')
+assert.equal(room.players.reduce((sum,p)=>sum+p.score,0),3)
+assert.equal((await skip(room)).phase,'final')
+room=await call(0,'reset')
+assert.equal(room.players.filter(p=>p.bot&&p.ready).length,2)
+room=await call(0,'bots',{bots:1})
+assert.equal(room.players.length,2)
+await call(0,'ready');room=await call(0,'start')
+now+=8000
+room=await call(0,'sample')
+now+=4000
+room=await call(0,'poll')
+assert.equal(room.count,2)
+now+=31000
+room=await call(0,'vote',{ids:[]})
+now+=5000
+room=await call(0,'poll')
+assert.equal(room.phase,'results')
+console.log('Practice rooms passed')

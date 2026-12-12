@@ -59,13 +59,13 @@ function render(r){
  let {players:P,phase:f,s,tracks:T}=r,host=r.me===r.host,me=P.find(p=>p.id===r.me),lobby=f==='lobby',board=[...P].sort((a,b)=>b.score-a.score)
  $('copy').innerHTML=icon('copy')+r.code
  $('round').textContent=lobby?'Waiting room':'Round '+r.round+' / '+s.rounds+'  ·  '+(f==='spin'?'Genre draw':r.genre)
- $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row">${face(p.avatar)}<div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b></div>`).join('')
+ $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row">${face(p.avatar)}<div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b></div>`).join('')
  let chat=$('chat'),html=r.chat.map(x=>'<p><b>'+esc(x.name)+'</b> '+esc(x.message)+'</p>').join('')||'<p>Say hi to the room!</p>'
  if(chat.dataset.last!==html){chat.dataset.last=html;chat.innerHTML=html;chat.scrollTop=chat.scrollHeight}
  clock()
- let key=JSON.stringify([r.code,f,r.start,r.voted,r.submitted,lobby&&[P,s,r.host],f==='final'&&r.host])
+ let key=JSON.stringify([r.code,r.host,f,r.start,r.voted,r.submitted,lobby&&[P,s,r.host],f==='final'&&r.host])
  if(stamp===key){if($('count'))$('count').textContent=r.count+' / '+P.length+' submitted';return}
- stamp=key;ballot=[]
+ stamp=key;ballot=[];adminControls(r,host)
  let stage=$('stage')
  if(lobby){
  stage.innerHTML=`<span class="label">Room code</span><h1>${r.code}</h1><button class="pink small" id="share">${icon('copy')} Copy invite link</button>

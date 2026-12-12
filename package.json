@@ -1,1 +1,1 @@
-{"name":"genre-clash","private":true,"type":"module","scripts":{"start":"node start.mjs","test":"node test.mjs","build":"node scripts/build.mjs","validate":"node scripts/validate-artifact.mjs"}}
+{"name":"aux-wars","private":true,"type":"module","scripts":{"start":"node start.mjs","test":"node test.mjs","build":"node scripts/build.mjs","validate":"node scripts/validate-artifact.mjs"}}

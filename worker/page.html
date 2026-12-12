@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Genre Clash — Multiplayer music battles</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aux Wars — Multiplayer music battles</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#151318;--paper:#fffaf0;--sun:#ffdf45;--pink:#ff69ae;--purple:#b69af9;--line:3px solid var(--ink)}
@@ -72,28 +72,52 @@ nav{height:75px}.brand{font-size:17px;letter-spacing:-1px;gap:5px}.brand svg{wid
 .play{grid-template-columns:1fr 1fr}.name{grid-column:1/-1;height:55px}.play>button{height:55px;font-size:15px;gap:5px}.play>button svg{width:18px}
 .section{margin-top:32px}h2{font-size:21px}.box{padding:16px}.room{gap:18px}.stage{min-height:320px}.small{padding:8px;font-size:13px}.row{gap:8px}.grid{gap:9px}dialog{padding:18px}.track{flex-wrap:wrap}.track .grow{min-width:105px}
 }
+
+:root{--paper:#2c233e;--ink:#0b0812;--purple:#b395fc;--sun:#ffda55;--pink:#fc65a7}
+body{color:#fff6e9;background:radial-gradient(ellipse at 72% 29%,#7d47cb45,transparent 55%),radial-gradient(#453158 1px,transparent 1.3px) 0 0/16px 16px,#171121;min-height:100vh}
+dialog{color:#fff6e9}
+.brand svg{outline:2px solid #ac90ed;border-radius:50%}
+button{background:#c0a7ff;color:#120c20}
+.plain,.plain:hover:enabled{color:#e1ccff}
+input,select,.name{color:#fff6e9;background-color:#191325;border-color:#675083}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12'%3E%3Cpath d='M2 2l7 7 7-7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E")}
+input::placeholder{color:#c2b3d5}
+.box,dialog{border-color:#8565b2;box-shadow:5px 6px #0a0710}
+.strip,.empty{background:#38294f;border-color:#8365a7}
+.strip.yellow{background:#543958;border-color:var(--sun)}
+.face{color:var(--ink)}
+.title p{color:#e6dafa}
+.art svg{filter:drop-shadow(0px 0px 15px #ae73f440)}
+.adminbar{margin-top:17px;justify-content:flex-end}
+#admin{color:#ffda55}
+#tools:empty{display:none}
+#tools{padding:10px;border-radius:12px;border:2px solid #775598;background:#2c233e}
+#tools b{color:var(--sun);font-size:14px}
+#toast{border:1px solid #aa8eda}
+.section{margin-top:20px}
+#disc text{fill:#151318}
+@media(max-width:480px){.play>button{font-size:13px}.title>svg{width:87%}.adminbar{justify-content:center}.section{margin-top:26px}.section h2{font-size:18px}}
 </style></head>
-<body><nav><div class="brand"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#151318"/><path d="M5 22A17 17 0 0 1 22 5M39 22A17 17 0 0 1 22 39M9 22A13 13 0 0 1 22 9M35 22A13 13 0 0 1 22 35" fill="none" stroke="#fffaf0" stroke-width="1.5"/><circle cx="22" cy="22" r="9" fill="#ff69ae"/><circle cx="22" cy="22" r="2.6"/></svg>Genre Clash</div><div class="row"><button class="small square" id="sound" aria-label="Toggle sound"></button><button class="small" id="help"></button></div></nav>
+<body><nav><div class="brand"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#151318"/><path d="M5 22A17 17 0 0 1 22 5M39 22A17 17 0 0 1 22 39M9 22A13 13 0 0 1 22 9M35 22A13 13 0 0 1 22 35" fill="none" stroke="#fffaf0" stroke-width="1.5"/><circle cx="22" cy="22" r="9" fill="#ff69ae"/><circle cx="22" cy="22" r="2.6"/></svg>Aux Wars</div><div class="row"><button class="small square" id="sound" aria-label="Toggle sound"></button><button class="small" id="help"></button></div></nav>
 <main>
 <div id="home">
 <section class="hero"><div class="title">
-<svg viewBox="0 0 520 265" aria-label="Genre Clash" role="img">
+<svg viewBox="0 0 520 265" aria-label="Aux Wars" role="img">
 <defs>
-<path id="E" d="M0 0H86V26H34V44H79V68H34V88H86V114H0Z"/>
-<path id="line" fill-rule="evenodd" d="M47 0Q93 0 93 39H59Q59 25 47 25Q35 25 35 40V76Q35 91 48 91Q61 91 61 76V69H46V48H94V114H72L69 105Q59 117 39 117Q0 117 0 77V42Q0 0 47 0Z M102 2H188V28H136V46H181V70H136V90H188V116H102Z M196 2H232L262 62V2H294V116H260L228 54V116H196Z M303 2H357Q398 2 398 37Q398 58 378 65L402 116H364L345 72H338V116H303Z M338 26V51H350Q363 51 363 38Q363 26 350 26Z M407 2H493V28H441V46H486V70H441V90H493V116H407Z"/>
-<path id="bottom" fill-rule="evenodd" d="M94 46H59V38Q59 25 47 25Q35 25 35 40V78Q35 92 47 92Q59 92 59 78V70H94V79Q94 117 47 117Q0 117 0 76V41Q0 0 47 0Q94 0 94 38Z M102 2H137V89H180V116H102Z M184 116L215 2H263L294 116H257L253 95H223L219 116Z M227 72H249L238 23Z M389 38H356Q356 23 343 23Q332 23 332 32Q332 40 352 45Q391 54 391 82Q391 117 344 117Q296 117 296 77H331Q331 93 345 93Q357 93 357 85Q357 76 333 70Q297 61 297 34Q297 0 344 0Q389 0 389 38Z M398 2H432V44H460V2H494V116H460V72H432V116H398Z"/>
+<path id="aux" fill-rule="evenodd" d="M0 115L34 0H95L126 115H84L79 93H47L42 115Z M52 69H74L63 23Z M128 0H169V74Q169 88 183 88Q197 88 197 74V0H238V73Q238 117 183 117Q128 117 128 73Z M239 0H287L304 32L321 0H368L331 55L369 115H321L302 81L283 115H236L276 56Z"/>
+<path id="wars" fill-rule="evenodd" d="M0 0H40L49 72L66 0H100L113 72L126 0H164L137 115H94L82 54L68 115H25Z M142 115L179 0H237L269 115H227L222 93H189L184 115Z M194 69H217L206 23Z M273 0H333Q382 0 382 36Q382 59 361 66L387 115H342L322 73H313V115H273Z M313 25V50H326Q342 50 342 37Q342 25 326 25Z M499 38H460Q460 24 445 24Q432 24 432 32Q432 40 455 44Q502 52 502 81Q502 117 445 117Q390 117 390 76H431Q431 92 446 92Q460 92 460 84Q460 76 433 71Q391 63 391 34Q391 -2 446 -2Q499 -2 499 38Z"/>
 </defs>
-<g transform="translate(35 25) rotate(-3) skewX(-10)" fill="#151318" stroke-linejoin="round">
-<use href="#line"/><g transform="translate(0 129)" stroke="#151318" stroke-width="10"><use href="#bottom" x="4" y="6"/><use href="#bottom" fill="#fffaf0" stroke-width="7"/></g></g>
-</svg>
+<g transform="translate(38 26) rotate(-3) skewX(-10)" stroke-linejoin="round">
+<g transform="scale(1.35 1)"><use href="#aux" x="3" y="6" fill="#9259df" stroke="#090711" stroke-width="8"/><use href="#aux" fill="#fff4dc" stroke="#090711" stroke-width="3"/></g>
+<g transform="translate(0 128)"><use href="#wars" x="4" y="7" fill="#923065" stroke="#090711" stroke-width="9"/><use href="#wars" fill="#ff66ab" stroke="#090711" stroke-width="4"/></g></g></svg>
 <p>Spin the genre. Drop your track.<br>Vote for the best. Own the aux.</p></div>
 <div class="art">__ART__</div></section>
 <section class="box play"><div class="row name"><span id="avatar"></span><input autocomplete="nickname" id="name" maxlength="20" placeholder="Your nickname" aria-label="Your nickname"><button class="plain" id="dice" title="Change avatar"></button></div><button class="yellow" id="create"></button><button class="pink" id="join"></button></section>
-<div class="section row between"><h2 class="row" id="public"></h2><button class="plain small" id="refresh"></button></div><div class="stack" id="list"></div>
+<div class="row adminbar"><button id="admin" class="small plain">⚙ Admin · Test with bots</button></div><div class="section row between"><h2 class="row" id="public"></h2><button class="plain small" id="refresh"></button></div><div class="stack" id="list"></div>
 </div>
 <div id="game" hidden>
 <div class="row between wrap"><div class="row"><button class="small yellow" id="copy"></button><button class="small" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
-<div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><section class="stage stack box" id="stage"></section></div>
+<div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><div id="tools" class="row wrap between"></div><section class="stage stack box" id="stage"></section></div>
 <div class="stack"><section id="players" class="box stack"></section><section class="box stack"><h3>Room chat</h3><div class="chat" id="chat"></div><form class="row" id="send"><input id="message" maxlength="240" placeholder="Say something…" required aria-label="Chat message"><button class="small yellow">Send</button></form></section></div>
 </div></div></main>
 <dialog id="modal"></dialog><div hidden role="status" id="toast"></div>
