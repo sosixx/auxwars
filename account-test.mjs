@@ -19,7 +19,7 @@ function client(){
  return v
  }
 }
-const user=client(),guest=client(),credentials={email:'example@example.org',password:crypto.randomUUID()},policy={terms:'2026-12-12.1',privacy:'2026-12-12.1',adult:true}
+const user=client(),guest=client(),credentials={email:'example@example.org',password:crypto.randomUUID()},policy={terms:'2026-12-13.1',privacy:'2026-12-13.1',adult:true}
 await user('/sign-up/email',{...credentials,name:'Player'},true)
 await user('/sign-up/email',{...credentials,name:'Player',...policy})
 let me=await user('me')
@@ -42,7 +42,7 @@ const oldFetch=globalThis.fetch,original=Date.now
 let now=Date.now()
 Date.now=()=>now
 globalThis.fetch=async url=>Response.json({title:'Track '+url.slice(-2),author_name:'Example'})
-for(const pool of ['Classic','Underground']){
+for(const pool of ['Classic','Underground','VIBE']){
  const s={public:true,pool,rounds:1,search:60,listen:60,ranked:false}
  const {code}=await user('create',{s})
  const call=(who,a,data={})=>who(a,{code,round:1,...data})
@@ -50,7 +50,17 @@ for(const pool of ['Classic','Underground']){
  assert.equal(other.players.length,2)
  assert.equal((await guest('list')).find(r=>r.code===code).pool,pool)
  await call(user,'ready');await call(guest,'ready')
- await call(user,'start')
+ const spinning=await call(user,'start')
+ assert.equal(spinning.phase,'spin')
+ assert(!('genre' in spinning)&&!('wheel' in spinning))
+ now+=6999
+ const late=await call(guest,'poll')
+ assert.equal(spinning.slot,late.slot);assert.equal(spinning.end,late.end)
+ assert(!('genre' in late)&&!('wheel' in late))
+ now++
+ const draw=await call(guest,'poll')
+ assert(draw.genre&&draw.genre===(await call(user,'poll')).genre)
+ now-=7000
  await guest('settings',{code,s},true)
  now+=7001
  await call(user,'submit',{url:'https://youtu.be/aaaaaaaaaaa',start:90})
@@ -79,7 +89,7 @@ for(const pool of ['Classic','Underground']){
  await call(guest,'leave');await user('poll',{code},true)
 }
 let record=await user('export')
-assert.equal(record.user.games.length,2)
+assert.deepEqual(record.user.games.map(g=>g.mode).sort(),['Classic','Underground','VIBE'])
 assert(record.user.games.every(g=>g.won===1&&g.votes===1&&JSON.parse(g.genres).length===1))
 assert(!Object.keys(record.user).includes('password'))
 Date.now=original;globalThis.fetch=oldFetch

@@ -35,3 +35,7 @@ Reviewed 12 December 2026 • private testing • working assessment for the ope
 4. Current cleanup runs on room creation. Room access expires after 24 idle hours, reports after a 180-day retention interval from creation or decision, guest block cleanup after 90 days, session and verification records after expiry. Set an independent daily cleanup job before launch and test idle periods. Check logs, exports and host backups separately. Choose justified periods, record holds, confirm processor deletion and test restoration without reintroducing deleted records.
 5. Account deletion removes the user, sessions, linked accounts, uploaded portrait, statistics and blocks and scrubs linked room and chat identifiers. Verify actual results, search residual free-text complaints and downstream systems, document any lawful exceptions, and confirm to the requester. Revoke external app grants via the provider when appropriate. Review unverified accounts for retention and abuse. Never promise immediate deletion from independent providers.
 6. Record the policy version and release date, archive previous texts, and provide fresh notices or renewed agreement where necessary. Test all procedures with a real moderator, mail delivery, provider apps and multiple browsers before any public rollout.
+
+## Voice change review · 13 December 2026
+
+See the [voice risk assessment and outstanding launch checks](VOICE.md#public-voice-decision). Keep production voice off until the checks are complete. The existing live game also needs the operator review above.

@@ -20,12 +20,15 @@ code=(await call(0,'create',{s})).code
 assert.equal((await call(1,'list'))[0].code,code)
 await Promise.all([1,2].map(i=>call(i,'join')))
 await call(1,'settings',{s},true)
+await call(1,'voicePolicy',{policy:'off'},true)
+await call(1,'voiceRestrict',{player:(await call(0,'poll')).me,restrict:true},true)
 await call(0,'start',{},true)
 await call(2,'chat',{message:'hello'})
 assert.equal((await call(1,'poll')).chat[0].message,'hello')
 for(let i=0;i<3;i++)await call(i,'ready')
-let spin=await call(0,'start')
+let spin=await call(0,'start');assert(!('genre' in spin)&&!('wheel' in spin))
 now+=7100
+let firstDraw=(await call(1,'poll')).genre
 for(let i=0;i<3;i++){
  let url='https://youtu.be/aaaaaaaaaa'+i
  await call(i,'submit',{url})
@@ -47,7 +50,7 @@ for(let i=0;i<3;i++){
 }
 now+=23000
 let next=await call(1,'poll')
-assert.notEqual(next.genre,spin.genre)
+assert(next.genre&&next.genre!==firstDraw)
 assert.equal(next.host,next.me)
 now+=60000
 assert.equal((await call(0,'poll')).phase,'final')
@@ -146,3 +149,22 @@ for(const phase of ['lobby','spin','submit','listen','vote','results']){
  await call(2,'leave')
 }
 console.log('Explicit exits and host migration in lobby and all timed phases passed')
+
+// The practice host can accelerate time but sees no upcoming draws.
+let vibe=await call(0,'create',{s:{...practice,pool:'VIBE',rounds:10,listen:15},bots:1})
+code=vibe.code
+assert.equal(vibe.s.listen,60)
+await call(0,'ready')
+vibe=await call(0,'start')
+const drawn=new Set()
+for(let round=1;round<=10;round++){
+ assert.equal(vibe.phase,'spin')
+ assert(!('genre' in vibe)&&!('wheel' in vibe))
+ vibe=await skip(vibe)
+ assert.equal(vibe.phase,'submit')
+ assert(!drawn.has(vibe.genre))
+ drawn.add(vibe.genre)
+ while(vibe.phase!=='spin'&&vibe.phase!=='final')vibe=await skip(vibe)
+}
+assert.equal(drawn.size,10)
+console.log('Ten distinct VIBE prompts with hidden draws and 60-second playback passed')

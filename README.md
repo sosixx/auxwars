@@ -41,3 +41,7 @@ Set credentials as secret runtime variables on the server. Changing the URL requ
 Set OPERATOR_NAME, OPERATOR_ADDRESS and CONTACT_EMAIL to real, monitored details. Add verified moderator email addresses to MODERATOR_EMAILS as a comma-separated list. Use Profile → Moderation and Reports & complaints to review cases. Staff access depends on a verified address. The application does not assign an administrator automatically. The host’s practice bot control is independent of moderation.
 
 Profile photos are cropped locally to a 192-pixel square from PNG, JPEG or WebP up to 2 MB and 16 megapixels. Only the new PNG is sent to the server. The server checks dimensions, decompression size and integrity, decodes, strips ancillary data and re-encodes before storing. Uploaded images are available to people with their random URL. Account and guest blocks are distinct. Guest blocking cannot prevent someone from returning on a different browser. Use the operating checklist for retention, escalation and outstanding legal reviews.
+
+## Draws and voice
+
+Classic and Underground draw genres. VIBE draws from 120 scenarios, accepts any genre and allows 60 seconds per track. Each pool uses the same no-repeat logic, anonymous voting and a distinct outcomes mode. The server sends only timing and a random decorative segment during the spin. [Voice configuration, operating limits and test guide](VOICE.md).

@@ -93,8 +93,8 @@ async function oauth(provider,link=false,register=false){
 function stats(u,mode=''){
  const games=u.games.filter(g=>!mode||g.mode===mode),wins=games.reduce((sum,g)=>sum+g.won,0),votes=games.reduce((sum,g)=>sum+g.votes,0)
  const genres=games.flatMap(g=>JSON.parse(g.genres)),rank=[...new Set(genres)].map(k=>[k,genres.filter(g=>g===k).length]).sort((a,b)=>b[1]-a[1])
- return `<div class="row between wrap"><h3>Record</h3><select id="statMode" aria-label="Statistics mode"><option value="">Both modes</option>${poolNames.map(k=>'<option '+(mode===k?'selected':'')+'>'+k+'</option>').join('')}</select></div>
- <dl>${Object.entries({'Games played':games.length,'Games won':wins,'Win rate':games.length?Math.round(wins*100/games.length)+'%':'—','Rounds won':genres.length,'Votes received':votes,'Best genres':rank.slice(0,3).map(([k,v])=>esc(k)+' × '+v).join(' / ')||'—'}).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')}</dl><p class="sub">Completed multiplayer games only. Shared wins count. Practice games are excluded.</p>`
+ return `<div class="row between wrap"><h3>Record</h3><select id="statMode" aria-label="Statistics mode"><option value="">All modes</option>${poolNames.map(k=>'<option '+(mode===k?'selected':'')+'>'+k+'</option>').join('')}</select></div>
+ <dl>${Object.entries({'Games played':games.length,'Games won':wins,'Win rate':games.length?Math.round(wins*100/games.length)+'%':'—','Rounds won':genres.length,'Votes received':votes,[mode==='VIBE'?'Best vibes':mode?'Best genres':'Best rounds']:rank.slice(0,3).map(([k,v])=>esc(k)+' × '+v).join(' / ')||'—'}).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')}</dl><p class="sub">Completed multiplayer games only. Shared wins count. Practice games are excluded.</p>`
 }
 function profilePage(){
  let u=info.user
@@ -234,7 +234,8 @@ document.addEventListener('click',e=>{
  if(d.player){
  let p=state.players.find(x=>x.id===d.player)
  if(!p)return
- dialog('Player actions','<p>'+esc(p.name)+'</p>'+(p.blocked?go('privacy','Manage blocks'):action('block:'+p.id,'Block player'))+reportForm(p.id))
+ dialog('Player actions','<p>'+esc(p.name)+'</p>'+voice.controls(p)+(p.blocked?go('privacy','Manage blocks'):action('block:'+p.id,'Block player'))+reportForm(p.id))
+ voice.playerActions(p)
  }
 })
 window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)))

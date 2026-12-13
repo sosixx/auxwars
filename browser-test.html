@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><title>AUX WARS local checks</title>
+<style>body{background:#141411;color:#eee;font:16px monospace}iframe{border:1px solid #aaa;transform-origin:0 0}button{padding:14px}</style>
+<button id="run">Run browser checks</button><pre id="log"></pre>
+<iframe width="390" height="780" src="/"></iframe><iframe width="1040" height="780" src="/"></iframe>
+<script>
+const [a,b]=Array.from(document.querySelectorAll('iframe'),f=>f.contentWindow)
+const log=s=>document.querySelector('#log').textContent+=s+'\n'
+const el=(w,k)=>w.document.getElementById(k),click=(w,k)=>el(w,k).click()
+const until=async(f,label,ms=12000)=>{
+ const end=Date.now()+ms
+ while(Date.now()<end){if(f())return;await new Promise(r=>setTimeout(r,70))}
+ throw Error(label)
+}
+const stateOf=w=>w.eval('state')
+const seat=(w,id)=>w.document.querySelector('[data-seat="'+id+'"].speaking')
+const setup=async pool=>{
+ const s={pool,public:false,rounds:2,listen:60,search:60,voice:'listen'}
+ await a.act('create',{name:'Alpha',adult:true,s,bots:1})
+ await b.act('join',{name:'Bravo',adult:true,code:stateOf(a).code})
+ await until(()=>stateOf(a).players.length===3,'joining')
+ for(const w of [a,b])await w.act('ready')
+ await until(()=>stateOf(a).players.every(p=>p.ready),'ready')
+}
+async function spin(pool){
+ await a.act('start')
+ await until(()=>[a,b].every(w=>stateOf(w).phase==='spin'),'spin')
+ if(stateOf(a).end!==stateOf(b).end||[a,b].some(w=>stateOf(w).genre||el(w,'disc').textContent.replace(/\s/g,'')!=='?'.repeat(12)))throw Error('leak or clock mismatch')
+ const times=await Promise.all([a,b].map(async w=>{await until(()=>stateOf(w).phase==='submit','draw');return Date.now()}))
+ if(stateOf(a).genre!==stateOf(b).genre||Math.abs(times[0]-times[1])>700)throw Error('draw mismatch')
+ log(pool+' reveal passed · '+Math.abs(times[0]-times[1])+' ms difference')
+ for(const w of [a,b])if(w.document.documentElement.scrollWidth>w.innerWidth+2)throw Error('horizontal overflow '+w.innerWidth)
+}
+async function exit(){await b.act('leave');await a.act('leave')}
+async function tests(){
+ const contexts=[]
+ for(const w of [a,b]){
+  w.eval('token=crypto.randomUUID()')
+  const ctx=new w.AudioContext();contexts.push(ctx);ctx.resume()
+  const osc=ctx.createOscillator(),bus=ctx.createMediaStreamDestination()
+  osc.connect(bus);osc.start()
+  // Feed a synthetic stream into the same input path, never touch a real mic.
+  Object.defineProperty(w.navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>bus.stream.clone()})
+  w.eval('muted=true')
+ }
+ await setup('VIBE')
+ for(const w of [a,b]){
+  click(w,'voiceStatus');click(w,'joinVoice')
+  click(w,'voiceStatus');el(w,'masterVoice').value='1';el(w,'masterVoice').dispatchEvent(new w.Event('input'));el(w,'modal').close()
+ }
+ await until(()=>[a,b].every(w=>el(w,'voiceStatus').textContent.includes('1/1 connected')),'WebRTC pairing')
+ log('Real peer connections · both muted')
+ const id=stateOf(a).me
+ Object.defineProperty(a.navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{throw new DOMException('Denied','NotAllowedError')}})
+ click(a,'mic')
+ await until(()=>el(a,'voiceStatus').textContent.includes('blocked'),'permission refusal')
+ const dest=contexts[0].createMediaStreamDestination(),tone=contexts[0].createOscillator()
+ tone.connect(dest);tone.start()
+ Object.defineProperty(a.navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>dest.stream.clone()})
+ click(a,'mic')
+ await until(()=>!el(a,'hold').hidden,'PTT armed')
+ const key=kind=>a.document.body.dispatchEvent(new a.KeyboardEvent(kind,{code:'KeyV',bubbles:true}))
+ key('keydown')
+ await until(()=>seat(b,id),'remote voice')
+ key('keyup')
+ await until(()=>!seat(b,id),'PTT silence')
+ log('Permission refusal, WebRTC tone, V key and release passed')
+ click(a,'voiceStatus');el(a,'talkMode').value='open';el(a,'talkMode').dispatchEvent(new a.Event('change'));el(a,'modal').close()
+ click(a,'mic');await until(()=>seat(b,id),'open mic')
+ b.document.querySelector('[data-player="'+id+'"]').click();click(b,'quiet')
+ await until(()=>!seat(b,id),'individual mute')
+ click(b,'quiet');el(b,'modal').close()
+ await until(()=>seat(b,id),'individual unmute')
+ log('Open mic and player mute passed')
+ a.eval('roomSocket.disconnect()')
+ await until(()=>!seat(b,id),'disconnect silence')
+ a.eval('roomSocket.connect()')
+ await until(()=>el(a,'voiceStatus').textContent.includes('1/1 connected')&&el(a,'mic').textContent==='Mic off','muted reconnect')
+ click(a,'mic');await until(()=>seat(b,id),'reconnected audio')
+ log('Reconnect muted and restored audio passed')
+ await spin('VIBE')
+ await a.act('sample');await a.act('skip',{phase:'submit',start:stateOf(a).start})
+ await until(()=>stateOf(b).phase==='listen'&&!seat(b,id)&&el(a,'voiceStatus').textContent==='Listening mute','listening silence')
+ await a.act('voicePolicy',{policy:'always'})
+ await until(()=>seat(b,id),'always enabled')
+ await a.act('voicePolicy',{policy:'off'})
+ await until(()=>el(b,'voiceStatus').textContent==='Voice disabled','host disable')
+ log('Listening mute, always enabled and disabled passed')
+ await exit()
+ for(const pool of ['Classic','Underground']){await setup(pool);await spin(pool);await exit()}
+ contexts.forEach(c=>c.close());log('ALL PASSED')
+}
+document.querySelector('#run').onclick=e=>{e.target.disabled=true;tests().catch(err=>log('FAIL '+err.message+' '+err.stack))}
+</script>

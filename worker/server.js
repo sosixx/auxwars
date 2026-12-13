@@ -44,8 +44,9 @@ async function search(env,b){
 }
 function configure(s){
  if(s?.listen===undefined)s={...s,listen:60}
- check(s&&poolNames.includes(s.pool)&&[1,2,3,5,7,10].includes(s.rounds)&&[30,60,90,120,180].includes(s.search)&&[15,30,45,60,90].includes(s.listen), 'Select Classic or Underground and valid timers.')
- return {pool:s.pool,rounds:s.rounds,listen:s.listen,search:s.search,public:!!s.public,ranked:!!s.ranked}
+ check(s&&poolNames.includes(s.pool)&&[1,2,3,5,7,10].includes(s.rounds)&&[30,60,90,120,180].includes(s.search)&&[15,30,45,60,90].includes(s.listen), 'Select a game mode and valid timers.')
+ check(['always','listen','off'].includes(s.voice??'listen'),'Invalid voice setting')
+ return {pool:s.pool,voice:s.voice??'listen',rounds:s.rounds,listen:s.pool==='VIBE'?60:s.listen,search:s.search,public:!!s.public,ranked:!!s.ranked}
 }
 const active=(p,n)=>!p.left&&n-p.seen<22000
 function phase(r,name,n,duration=0){r.phase=name;r.start=n;r.end=duration?n+duration*1000:0}
@@ -68,7 +69,7 @@ function spin(r,n){
  let choices=a.filter(g=>!r.used.includes(g))
  if(!choices.length){choices=a;r.used=[]}
  r.genre=choices[random(choices.length)];r.used.push(r.genre)
- r.wheel=shuffle([r.genre,...shuffle(a.filter(g=>g!==r.genre)).slice(0,9)])
+ r.slot=random(12)
  r.round++;r.tracks=[];r.index=0;r.players.forEach(p=>{p.vote=null;p.delta=0})
  phase(r,'spin',n,7)
 }
@@ -183,6 +184,13 @@ function update(r,b,n,track,who,blocked){
  check(!/https?:|www\.|discord\.gg|\S+@\S+/.test(message.toLowerCase()),"Keep links and contact details out of chat.")
  check(message&&message.length<=240&&n-(p.last||0)>500,'Wait a moment or shorten your message')
  p.last=n;r.chat=[...r.chat,{name:p.name,message,player:p.id,registered:!!p.uid,subject:p.subject,avatar:p.avatar,pic:p.pic}].slice(-50)
+ }else if(a==='voicePolicy'){
+ check(host&&['always','listen','off'].includes(b.policy))
+ r.s.voice=b.policy
+ }else if(a==='voiceRestrict'){
+ const target=P.find(x=>x.id===b.player&&!x.bot&&!x.left&&x!==p)
+ check(host&&target&&typeof b.restrict==='boolean')
+ target.voiceRestricted=b.restrict
  }else if(a==='settings'){
  check(lobby&&host);r.s=configure(b.s);check(!practice||!r.s.public,"Remove bots before making this room public.");P.forEach(x=>x.ready=!!x.bot)
  }else if(a==='ready'){
@@ -207,8 +215,8 @@ function update(r,b,n,track,who,blocked){
  advance(r,n)
  P=r.players
  let reveal=['results','final'].includes(r.phase)
- return {now:n,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,genre:r.genre,wheel:r.wheel,index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)).map(({subject,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
- duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,blocked:blocked.has(rest.subject),pic:blocked.has(rest.subject)?'':rest.pic,avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
+ return {now:n,voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='spin'?{slot:r.slot??0}:{genre:r.genre}),index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)).map(({subject,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
+ duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:blocked.has(rest.subject)?'':rest.pic,avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
  tracks:r.tracks.filter((t,i)=>reveal||r.phase==='vote'||r.phase==='listen'&&i<=r.index||t.by===p.id&&r.phase==='submit').map(({by,...t})=>({...t,mine:by===p.id,by:reveal?by:undefined}))}
 }
 async function api(b,env,who){
@@ -263,6 +271,7 @@ async function api(b,env,who){
  let [result]=await db.batch(writes)
  if(!result.meta.changes)continue
  }
+ view.voiceAvailable=env.SOCKET_IO_ENABLED===true&&(env.VOICE_SCOPE==='public'||env.VOICE_SCOPE==='private'&&!r.s.public)
  if(a==='preview')return lookup(b.url)
  if(a==='search')return search(env,b)
  return view

@@ -54,3 +54,7 @@ Railway handles [HTTPS and WebSockets](https://docs.railway.com/networking/publi
 4. If health fails, check Railway's deployment logs and the volume first. For a certificate error, check both DNS records. For a rejected origin, use the exact HTTPS address in step 3. If sockets are blocked the game can still refresh over HTTP.
 
 For a local check with Node 24, run `npm ci`, `npm run build`, `npm run validate` and `npm test`. The production test emulates the proxy and uses temporary storage. It cannot verify public DNS, a live certificate or provider accounts.
+
+## Voice and game modes
+
+VIBE, Classic and Underground use the existing rooms and outcomes schema. No manual migration is needed. Open [Voice deployment and safety](VOICE.md) before enabling voice. Leaving it disabled will not prevent deployment or gameplay.

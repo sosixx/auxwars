@@ -19,6 +19,7 @@ const clients=[]
 let child,code
 const env={NODE_ENV:'production',PORT:String(port),APP_ORIGIN:origin,RAILWAY_PROJECT_ID:'test',
  RAILWAY_VOLUME_MOUNT_PATH:volume,BETTER_AUTH_SECRET:crypto.randomUUID()+crypto.randomUUID(),
+ VOICE_SCOPE:'private',VOICE_REVIEWED:'true',TURN_URLS:'turn:relay.invalid:3478',TURN_SHARED_SECRET:crypto.randomUUID(),
  GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),
  DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:crypto.randomUUID()}
 async function start(){
@@ -73,13 +74,43 @@ try{
  assert.ok((await snapshot(b,1)).error)
  const second=await play(1,'join')
  assert.equal((await snapshot(b,1)).me,second.me)
+ const voice=s=>s.timeout(3000).emitWithAck('voice:join')
+ await snapshot(a,0)
+ const solo=once(a,'voice:list',{signal:AbortSignal.timeout(3000)})
+ const ca=await voice(a)
+ assert.deepEqual((await solo)[0],[])
+ assert.equal(ca.config.iceTransportPolicy,'relay')
+ assert(!JSON.stringify(ca).includes(env.TURN_SHARED_SECRET))
+ const roster=once(a,'voice:list',{signal:AbortSignal.timeout(3000)})
+ const cb=await voice(b)
+ assert.equal((await roster)[0][0].id,second.me)
+ const notify=once(a,'voice:signal',{signal:AbortSignal.timeout(3000)})
+ b.emit('voice:signal',{type:'retry',to:first.me,epoch:ca.epoch})
+ assert.deepEqual((await notify)[0],{from:second.me,type:'retry',epoch:cb.epoch})
  const update=once(a,'changed',{signal:AbortSignal.timeout(3000)})
  await play(1,'chat',{message:'Testing'})
  assert.deepEqual(await update,[])
  assert.equal((await snapshot(a,0)).chat[0].message,'Testing')
+ const stopped=once(b,'voice:stop',{signal:AbortSignal.timeout(3000)})
+ await play(0,'voiceRestrict',{player:second.me,restrict:true})
+ await snapshot(b,1)
+ await stopped
+ assert.equal(await voice(b),null)
+ await play(0,'voiceRestrict',{player:second.me,restrict:false})
+ await snapshot(b,1)
+ const restored=once(a,'voice:list',{signal:AbortSignal.timeout(3000)})
+ await voice(b)
+ assert.equal((await restored)[0][0].id,second.me)
+ const empty=once(a,'voice:list',{signal:AbortSignal.timeout(3000)})
+ await play(1,'block',{player:first.me})
+ await snapshot(b,1)
+ assert.deepEqual((await empty)[0],[])
+ await play(0,'voicePolicy',{policy:'off'})
+ await snapshot(a,0)
+ assert.equal(await voice(a),null)
  await stop()
  await start()
- assert.equal((await play(0,'poll')).chat[0].message,'Testing')
+ assert.equal((await play(1,'poll')).chat[0].message,'Testing')
  await play(0,'leave')
  assert.equal((await snapshot(await connect(),1)).host,second.me)
  console.log('Production HTTP, WebSocket, OAuth redirects, room recovery and host transfer passed')

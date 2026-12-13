@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {isIP} from 'node:net'
 import {isAbsolute,join,dirname,resolve} from 'node:path'
+import {voiceService} from './scripts/voice.mjs'
 import {Server} from 'socket.io'
 import {database} from './scripts/db.mjs'
 
@@ -20,7 +21,8 @@ if(railway&&dirname(resolve(file))!==resolve(mount))throw Error('Remove DATABASE
 if(!production)await import('./scripts/build.mjs')
 const {default:app}=await import('./dist/server/index.js')
 const DB=database(file)
-const runtime={...env,APP_ORIGIN:origin,DB,SOCKET_IO_ENABLED:true}
+const voices=voiceService(env,production)
+const runtime={...env,VOICE_SCOPE:voices.scope,APP_ORIGIN:origin,DB,SOCKET_IO_ENABLED:true}
 function headersFor(req){
  const headers=new Headers(req.headers)
  const ip=railway&&isIP(req.headers['x-real-ip'])?req.headers['x-real-ip']:req.socket.remoteAddress
@@ -30,7 +32,7 @@ function headersFor(req){
  return headers
 }
 const hostOK=req=>req.headers.host===site.host
-const server=createServer(async(req,res)=>{
+export const server=createServer(async(req,res)=>{
  try{
   if(req.url==='/healthz'&&['GET','HEAD'].includes(req.method)){
    try{DB.prepare('SELECT 1 FROM rooms LIMIT 1').first();res.end('ok')}
@@ -77,6 +79,7 @@ const io=new Server(server,{
  allowRequest:(req,done)=>done(null,hostOK(req)&&req.headers.origin===origin)
 })
 io.on('connection',socket=>{
+ const syncVoice=voices.bind(socket)
  let pending=false,room
  socket.on('snapshot',async(data,reply)=>{
   if(typeof reply!=='function'||pending)return
@@ -91,9 +94,10 @@ io.on('connection',socket=>{
    const next=response.ok&&view.code?'room:'+view.code:null
    if(room&&room!==next)socket.leave(room)
    if(next&&room!==next&&socket.connected)socket.join(next)
+   syncVoice(next?view:null)
    room=next
    reply(view)
-  }catch{reply(null)}finally{pending=false}
+  }catch{syncVoice(null);reply(null)}finally{pending=false}
  })
 })
 server.listen(port,production?'0.0.0.0':env.HOST||'127.0.0.1',()=>console.log('AUX WARS ready at '+origin))

@@ -1,5 +1,5 @@
 function find(){
- $('stage').innerHTML=`<span class="label">Find your best track</span><h1>${esc(state.genre)}</h1>
+ $('stage').innerHTML=`<span class="label">${state.s.pool==='VIBE'?'Match the vibe · Any genre':'Find your best track'}</span><h1 class="drawResult" aria-live="polite">${esc(state.genre)}</h1>
  <form id="find" class="stack wide">${!info.spotify?'<p class="sub">Submit a YouTube video. Spotify playback is unavailable for this game.</p>':''}<select aria-label="Search provider" id="provider"><option>YouTube</option>${info.spotify?'<option>Spotify</option>':''}</select>
  <input id="query" required placeholder="Search or paste a track link" aria-label="Track or link">
  <div class="row center wrap"><button class="yellow" id="go">Search</button><a id="external" target="_blank" rel="noopener">Search on YouTube</a></div></form>
@@ -35,7 +35,7 @@ function find(){
 function vote(r){
  let duo=r.duo,ranked=!duo&&r.s.ranked,o=r.tracks.filter(t=>!t.mine),max=Math.min(o.length,ranked?3:1)
  $('stage').innerHTML=r.voted?'<h2>Vote locked</h2><p>Waiting for the room…</p>':!o.length?'<h2>No eligible tracks</h2><p>Waiting for the room…</p>':`<h2>${duo?'Play it again?':ranked?'Rank your top '+max:'Vote for your favourite'}</h2>
- <p>${duo?'An encore awards your partner one point.':ranked?'Select in order for 3, 2, then 1 point. Tap again to remove.':'One vote, one point.'}</p>
+ ${r.s.pool==='VIBE'?'<p>Which track best captures “'+esc(r.genre)+'”?</p>':''}<p>${duo?'An encore awards your partner one point.':ranked?'Select in order for 3, 2, then 1 point. Tap again to remove.':'One vote, one point.'}</p>
  ${r.tracks.map(t=>card(t,t.mine?'<b>Your pick</b>':duo?'':`<button class="small ${ballot.includes(t.key)?'pink':''}" data-v="${t.key}">${ballot.includes(t.key)?'#'+(ballot.indexOf(t.key)+1):'Pick'}</button>`)).join('')}
  <div class="row wrap center">${duo?'<button id="pass">Pass</button>':''}<button class="yellow" id="cast" ${!duo&&ballot.length!==max?'disabled':''}>${duo?'Encore +1':'Lock vote'}</button></div>`
  if(!$('cast'))return
@@ -52,8 +52,9 @@ function render(r){
  $('game').hidden=false;$('home').hidden=true
  let {players:P,phase:f,s,tracks:T}=r,host=r.me===r.host,me=P.find(p=>p.id===r.me),lobby=f==='lobby',board=[...P].sort((a,b)=>b.score-a.score)
  $('copy').innerHTML=icon('copy')+r.code
- $('round').textContent=lobby?'Waiting room / '+s.pool:'Round '+r.round+' / '+s.rounds+' / '+s.pool+'  ·  '+(f==='spin'?'Genre draw':r.genre)
- $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row">${portrait(p)}<div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b>${!p.bot&&p.id!==r.me?'<button class="plain small flag" aria-label="Player actions" data-player="'+p.id+'">•••</button>':''}</div>`).join('')
+ $('round').textContent=lobby?'Waiting room / '+s.pool:'Round '+r.round+' / '+s.rounds+' / '+s.pool+'  ·  '+(f==='spin'?(s.pool==='VIBE'?'Vibe draw':'Genre draw'):r.genre)
+ $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row"><span class="voiceFace" data-seat="${p.id}">${portrait(p)}</span><div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b>${!p.bot&&p.id!==r.me?'<button class="plain small flag" aria-label="Player actions" data-player="'+p.id+'">•••</button>':''}</div>`).join('')
+ voice.sync(r)
  let chat=$('chat'),html=r.chat.map(x=>'<p class="row">'+portrait(x)+'<span><b>'+esc(x.name)+'</b> '+esc(x.message)+'</span></p>').join('')||'<p>Say hi to the room!</p>'
  if(chat.dataset.last!==html){chat.dataset.last=html;chat.innerHTML=html;chat.scrollTop=chat.scrollHeight}
  clock()
@@ -63,7 +64,7 @@ function render(r){
  let stage=$('stage')
  if(lobby){
  stage.innerHTML=`<span class="label">Room code</span><h1>${r.code}</h1><button class="pink small" id="share">${icon('copy')} Copy invite link</button>
- <div class="strip stack wide"><h3>${esc(s.pool)}</h3>
+ <div class="strip stack wide"><h3>${esc(s.pool)}</h3>${s.pool==='VIBE'?'<p>Pick any track that captures the mood. Vote for the closest match.</p>':''}
  <p>${s.rounds} round${s.rounds>1?'s':''} · ${s.search}s to pick · ${s.listen}s per track</p>
  <p class="sub">${P.length<=2?'Duos judge each other with an encore point or a pass. By readying up, you agree to this rule. ':''}${P.length!==2?'For 3+ players, '+(s.ranked?'rank up to three tracks.':'vote for one track.'):''}</p></div>
  <div class="row wrap center">${host?'<button id="settings">Settings</button>':''}<button id="ready" class="yellow">${me.ready?'Unready':'Ready up'}</button></div>
@@ -73,7 +74,7 @@ function render(r){
  }else if(f==='spin'){wheel(r)}
  else if(f==='submit'){
  if(r.submitted)stage.innerHTML='<h2>Track locked!</h2>'+card(T[0])+'<p id="count">'+r.count+' / '+P.length+' submitted</p>'
- else find()
+ else {ping(880,.45);find()}
  }else if(f==='listen'){
  let t=T[r.index];stage.innerHTML='<h2>Track '+(r.index+1)+' of '+r.count+'</h2>'+card(t)+embed(t,true)
  }else if(f==='vote')vote(r)

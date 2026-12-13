@@ -78,7 +78,7 @@ async function identity(req,env,b){
 async function accountInfo(env,who,full=false){
  const {u,subject,staff,session}=who,db=env.DB
  const blocks=await rows(db,'SELECT subject,label,made FROM blocks WHERE owner=?',subject)
- const base={blocks,staff,auth:authReady(env),mail:mailReady(env),providers:authReady(env)?providers(env):[],spotify:env.SPOTIFY_GAME_APPROVED==='true',operator:env.OPERATOR_NAME||'',address:env.OPERATOR_ADDRESS||'',contact:env.CONTACT_EMAIL||''}
+ const base={blocks,staff,voiceScope:env.SOCKET_IO_ENABLED===true?env.VOICE_SCOPE:'off',auth:authReady(env),mail:mailReady(env),providers:authReady(env)?providers(env):[],spotify:env.SPOTIFY_GAME_APPROVED==='true',operator:env.OPERATOR_NAME||'',address:env.OPERATOR_ADDRESS||'',contact:env.CONTACT_EMAIL||''}
  if(u){
  const accounts=await rows(db,'SELECT a.providerId AS provider,a.id,p.url FROM account a LEFT JOIN providers p ON p.uid=a.userId AND p.provider=a.providerId WHERE a.userId=?',u.id)
  const games=await rows(db,'SELECT mode,won,votes,genres,finished FROM outcomes WHERE uid=? ORDER BY finished DESC',u.id)
