@@ -282,7 +282,7 @@ export default {async fetch(req,env){
  const img=await one(env.DB,'SELECT png FROM portraits WHERE id=?',path.slice(10))
  return img?new Response(bytesOf(img.png),{headers:{'content-type':'image/png','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404})
  }
- return new Response(page.replaceAll('__BASE_URL__',originOf(req,env)),{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}})
+ return new Response(page.replaceAll('__BASE_URL__',originOf(req,env)).replace('<script>',env.SOCKET_IO_ENABLED===true?'<script src="/socket.io/socket.io.js"></script><script>':'<script>'),{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}})
  }
  check(path==='/api'&&req.method==='POST'&&req.headers.get('content-type')==='application/json'&&req.headers.get('origin')===originOf(req,env),'Invalid request origin')
  let raw=await req.text();check(raw.length<400000)

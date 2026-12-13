@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,readdirSync} from 'node:fs'
 export function database(path=':memory:'){
  const sql=new DatabaseSync(path)
- sql.exec('PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS migrations(name TEXT PRIMARY KEY)')
+ sql.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS migrations(name TEXT PRIMARY KEY)')
  for(const file of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort()){
  if(sql.prepare('SELECT name FROM migrations WHERE name=?').get(file))continue
  sql.exec('BEGIN')
@@ -10,7 +10,7 @@ export function database(path=':memory:'){
  sql.prepare('INSERT INTO migrations VALUES(?)').run(file)
  sql.exec('COMMIT')
  }
- return {exec:q=>sql.exec(q),batch:async list=>{
+ return {close:()=>sql.close(),exec:q=>sql.exec(q),batch:async list=>{
  sql.exec('BEGIN')
  try{let out=list.map(stmt=>stmt.all());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}
  },prepare(q){

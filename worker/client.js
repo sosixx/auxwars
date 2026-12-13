@@ -30,7 +30,22 @@ $('avatar').innerHTML=face(avatar);$('name').value=sessionStorage.nickname||''
 $('dice').innerHTML=icon('dice');on('dice',()=>{avatar=(avatar+1)%6;sessionStorage.avatar=avatar;$('avatar').innerHTML=face(avatar)})
 $('create').innerHTML=icon('plus')+' Create room';$('join').innerHTML=icon('join')+' Join room'
 $('public').innerHTML=icon('globe')+' Public lobbies';$('refresh').innerHTML=icon('refresh')+' Refresh'
+let roomSocket
+function connectRoom(){
+ if(roomSocket||!window.io)return
+ roomSocket=window.io({transports:['websocket'],reconnectionDelayMax:5000})
+ const refresh=()=>{if(state&&!busy)act('poll')}
+ roomSocket.on('connect',refresh)
+ roomSocket.on('changed',refresh)
+}
 async function api(action,data={}){
+ if(action==='poll'&&roomSocket?.connected&&state){
+  let view
+  try{view=await roomSocket.timeout(2500).emitWithAck('snapshot',{code:state.code,token})}
+  catch{/* Retry over HTTP when the connection drops. */}
+  if(view?.error)throw Error(view.error)
+  if(view)return view
+ }
  let res=await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,token,code:state?.code,round:state?.round,...data}),signal:AbortSignal.timeout(12000)})
  let v=await res.json();if(v.error)throw Error(v.error);return v
 }
@@ -44,7 +59,7 @@ async function list(){
 $('list').onclick=e=>{if(e.target.dataset.room)join(e.target.dataset.room)}
 $('filter').onchange=list
 on('refresh',async()=>{$('refresh').disabled=true;$('refresh').textContent='Checking…';await list();setTimeout(()=>{$('refresh').innerHTML=icon('refresh')+' Refresh';$('refresh').disabled=false},400)})
-function exitRoom(){closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
+function exitRoom(){roomSocket?.disconnect();roomSocket=null;closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
 async function act(action,data={}){
  if(busy&&['poll','create','join'].includes(action))return
  let seq=++previous
@@ -56,7 +71,7 @@ async function act(action,data={}){
  if(['join','create'].includes(action)){
  $('modal').close();sessionStorage.room=r.code;history.replaceState(null,'','/?room='+r.code)
  }
- if(!panelOpen()&&(!state||state.phase!==r.phase))window.scrollTo(0,0);state=r;offset=r.now-Date.now();render(r)
+ if(!panelOpen()&&(!state||state.phase!==r.phase))window.scrollTo(0,0);state=r;connectRoom();offset=r.now-Date.now();render(r)
  return true
  }catch(e){
  if(action==='leave'&&['Session expired','Room not found'].includes(e.message)){exitRoom();return true}

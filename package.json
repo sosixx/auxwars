@@ -4,13 +4,20 @@
   "type": "module",
   "scripts": {
     "start": "node start.mjs",
-    "test": "node test.mjs && node account-test.mjs && node interface-test.mjs",
+    "test": "node test.mjs && node account-test.mjs && node interface-test.mjs && node deployment-test.mjs",
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
     "esbuild": "^0.28.2",
-    "fast-png": "^8.0.0"
+    "fast-png": "^8.0.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
