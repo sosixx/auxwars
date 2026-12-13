@@ -9,7 +9,7 @@ function client(){
  return async function call(action,data={},bad=false){
  if(action instanceof URL)return app.fetch(new Request(action,{headers:{'cf-connecting-ip':'127.0.0.1',cookie:[...jar].map(([k,v])=>k+'='+v).join('; ')}}),env)
  const auth=action.startsWith('/'),url=auth?'/api/auth'+action:'/api'
- let r=await app.fetch(new Request(origin+url,{method:'POST',headers:{origin,'content-type':'application/json',cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),'cf-connecting-ip':'127.0.0.1'},body:JSON.stringify(auth?data:{action,token,adult:true,...data})}),env)
+ let r=await app.fetch(new Request(origin+url,{method:'POST',headers:{origin,'content-type':'application/json',cookie:[...jar].map(([k,v])=>k+'='+v).join('; '),'cf-connecting-ip':'127.0.0.1'},body:JSON.stringify(auth?data:{action,token,...data})}),env)
  let v=await r.json()
  assert.equal(r.ok,!bad,action+' '+(v.error||''))
  for(let c of r.headers.getSetCookie()){
@@ -19,8 +19,11 @@ function client(){
  return v
  }
 }
-const user=client(),guest=client(),credentials={email:'example@example.org',password:crypto.randomUUID()},policy={terms:'2026-12-13.1',privacy:'2026-12-13.1',adult:true}
+const user=client(),guest=client(),credentials={email:'example@example.org',password:crypto.randomUUID()},policy={terms:'2026-12-13.2',privacy:'2026-12-13.2'}
 await user('/sign-up/email',{...credentials,name:'Player'},true)
+await user('/sign-up/email',{...credentials,name:'Player',terms:policy.terms},true)
+await user('/sign-up/email',{...credentials,name:'Player',privacy:policy.privacy},true)
+await user('/sign-in/social',{provider:'google',requestSignUp:true,terms:policy.terms},true)
 await user('/sign-up/email',{...credentials,name:'Player',...policy})
 let me=await user('me')
 assert.equal(me.user?.name,'Player')
@@ -35,7 +38,8 @@ await user('profile',{name:'DJ One',image:'upload',png})
 me=await user('me')
 assert.equal(me.user.name,'DJ One')
 assert(me.user.picture.startsWith('/portrait/'))
-assert.equal((await app.fetch(new Request(origin+me.user.picture),env)).status,200)
+assert.equal((await app.fetch(new Request(origin+me.user.picture),env)).status,404)
+assert.equal((await user(new URL(me.user.picture,origin))).status,200)
 console.log('Account and portrait passed')
 
 const oldFetch=globalThis.fetch,original=Date.now
@@ -48,6 +52,7 @@ for(const pool of ['Classic','Underground','VIBE']){
  const call=(who,a,data={})=>who(a,{code,round:1,...data})
  const other=await call(guest,'join',{name:'Guest'})
  assert.equal(other.players.length,2)
+ assert(!other.players.some(p=>p.pic))
  assert.equal((await guest('list')).find(r=>r.code===code).pool,pool)
  await call(user,'ready');await call(guest,'ready')
  const spinning=await call(user,'start')
@@ -113,7 +118,7 @@ const moderator=await user('me')
 assert(moderator.staff)
 const room=await user('create',{s:{public:true,pool:'Classic',rounds:3,listen:60,search:60}})
 const joined=await guest('join',{code:room.code,name:'Testguest'})
-await guest('chat',{code:room.code,message:'greetings'})
+await guest('chat',{code:room.code,message:'Hello!'})
 const {id}=await user('report',{code:room.code,player:joined.me,kind:'Safety',detail:'Test case for moderation'})
 await user('block',{code:room.code,player:joined.me})
 assert.equal((await user('poll',{code:room.code})).chat.length,0)

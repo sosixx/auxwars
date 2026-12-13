@@ -4,8 +4,8 @@ import {build} from 'esbuild'
 const src=file=>readFileSync('worker/'+file,'utf8')
 const genres=src('genres.js')
 // Never ship the draw pools to browsers.
-const {poolNames,defaults,policyVersion}=new Function(genres+';return {poolNames,defaults,policyVersion}')()
-const shared='const {poolNames,defaults,policyVersion}='+JSON.stringify({poolNames,defaults,policyVersion})
+const {poolNames,defaults,quickChat,policyVersion}=new Function(genres+';return {poolNames,defaults,quickChat,policyVersion}')()
+const shared='const {poolNames,defaults,quickChat,policyVersion}='+JSON.stringify({poolNames,defaults,quickChat,policyVersion})
 const client=[shared,src('legal.js'),src('client.js'),src('voice.js'),src('profile.js'),src('media.js'),src('game.js')].join('\n')
 new Function(client)
 const page=src('page.html').replace('__ART__',()=>art).replace('__MARK__',()=>mark).replace('__STYLE__',()=>css+src('account.css')).replace('__SCRIPT__',()=>client)

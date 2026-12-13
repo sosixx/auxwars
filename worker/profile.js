@@ -53,7 +53,7 @@ function authForm(type){
  const social=info.providers.map(p=>'<button type="submit" formnovalidate name="oauth" value="'+p+'">Continue with '+providerName(p)+'</button>').join('')
  panel(title,`<form id="authForm" class="stack sheet">
  ${reg?field('name','Username','text','maxlength="20" minlength="2" autocomplete="username"'):''}${reset?'':email}${forgot?'':pwd}
- ${reg?checkbox('adult','I am at least 18')+checkbox('terms','I accept the Terms of Service')+checkbox('privacy','I acknowledge the Privacy Policy')+legalLinks(true):''}
+ ${reg? checkbox('terms','I accept the Terms of Service')+checkbox('privacy','I acknowledge the Privacy Policy')+legalLinks(true):''}
  ${!info.mail&&!reset?'<p class="sub">Email delivery is not configured. Email verification, recovery and account linking for unverified addresses are unavailable.</p>':''}
  <button class="yellow">${authButton}</button>
  ${!forgot&&!reset?social:''}
@@ -61,8 +61,8 @@ function authForm(type){
  $('authForm').onsubmit=async e=>{
  e.preventDefault()
  let f=e.currentTarget,b=Object.fromEntries(new FormData(f)),provider=e.submitter?.value
- if(reg&&(!b.terms||!b.privacy||!b.adult))return toast('Confirm your age, accept the terms and acknowledge privacy.')
- const consent={adult:true,terms:policyVersion,privacy:policyVersion}
+ if(reg&&(!b.terms||!b.privacy))return toast('Accept the terms and acknowledge the privacy policy.')
+ const consent={terms:policyVersion,privacy:policyVersion}
  if(provider)return oauth(provider,false,reg)
  const endpoint=forgot?'request-password-reset':reset?'reset-password':reg?'sign-up/email':'sign-in/email'
  await submitTask(e.submitter,async()=>{
@@ -85,7 +85,7 @@ async function submitTask(button,fn){
 }
 async function oauth(provider,link=false,register=false){
  await submitTask(null,async()=>{
- let {url}=await auth(link?'link-social':'sign-in/social',{provider,requestSignUp:register,terms:policyVersion,privacy:policyVersion,adult:true})
+ let {url}=await auth(link?'link-social':'sign-in/social',{provider,requestSignUp:register,terms:policyVersion,privacy:policyVersion})
  if(!url)throw Error('Provider unavailable.')
  location.assign(url)
  })
@@ -109,7 +109,7 @@ function profilePage(){
  ${state?'<p>Leave the room to edit your profile or change sign-in methods.</p>':`
  <form id="edit" class="stack sheet"><h3>Identity</h3>${field('name','Display name','text','maxlength="20" minlength="2" value="'+esc(u.name)+'"')}
  <div class="row wrap faces">${colors.map((_,i)=>'<button type="button" data-picture="avatar:'+i+'" aria-label="Avatar '+(i+1)+'">'+portrait({avatar:i,registered:true})+'</button>').join('')}</div>
- <label>Custom picture · PNG, JPEG or WebP · 2 MB max<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+ <label>Private picture · Only you can see it · 2 MB max<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
  <div class="row wrap" id="photoTools"><span id="photoPreview">${myPortrait(u)}</span>${u.accounts.filter(a=>a.url).map(a=>'<button type="button" class="small" data-picture="provider:'+a.provider+'">Use '+providerName(a.provider)+' picture</button>').join('')}<button type="button" data-picture="reset" class="plain small">Reset picture</button></div>
  <button class="yellow">Save identity</button></form>
  <section class="stack sheet"><h3>Account settings</h3>
@@ -207,7 +207,7 @@ async function perform(cmd,button){
  }
 }
 async function signedOut(){
- $('modal').close();sessionStorage.removeItem('nickname');sessionStorage.removeItem('adult')
+ $('modal').close();sessionStorage.removeItem('nickname')
  localStorage.player=token=crypto.randomUUID()
  await reloadInfo();closePanel();list()
 }

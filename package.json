@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node start.mjs",
-    "test": "node test.mjs && node account-test.mjs && node interface-test.mjs && node deployment-test.mjs",
+    "test": "node test.mjs && node selection-test.mjs && node account-test.mjs && node interface-test.mjs && node deployment-test.mjs",
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs"
   },

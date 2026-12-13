@@ -83,9 +83,9 @@ async function authRoute(req,env,url){
  await limit(env.DB,'auth:'+path+':'+(req.headers.get('cf-connecting-ip')||'shared'),25)
  if(b.email){check(typeof b.email==='string');b.email=b.email.trim().toLowerCase();await limit(env.DB,'email:'+path+b.email,8,300000)}
  if(path==='sign-up/email'||(path==='sign-in/social'&&b.requestSignUp===true)){
- check(b.terms===policyVersion&&b.privacy===policyVersion&&b.adult===true,'Confirm age, terms and privacy separately.')
+ check(b.terms===policyVersion&&b.privacy===policyVersion,'Accept the terms and acknowledge the privacy policy separately.')
  }
- if(path==='sign-up/email')check(handle(b.name),'Use 2–20 letters, numbers, spaces, dots, dashes or underscores.')
+ if(path==='sign-up/email')check(handle(b.name)&&safeText(b.name),'Use 2–20 letters, numbers, spaces, dots, dashes or underscores.')
  if(path==='request-password-reset'||path==='send-verification-email')check(mailReady(env),'Email delivery is not configured.')
  if(path==='sign-in/social'||path==='link-social'){
  check(providers(env).includes(b.provider),'Provider unavailable')

@@ -58,3 +58,7 @@ For a local check with Node 24, run `npm ci`, `npm run build`, `npm run validate
 ## Voice and game modes
 
 VIBE, Classic and Underground use the existing rooms and outcomes schema. No manual migration is needed. Open [Voice deployment and safety](VOICE.md) before enabling voice. Leaving it disabled will not prevent deployment or gameplay.
+
+## Selection and registration update
+
+No migration is needed. Selection state uses existing room storage. Keep VOICE_SCOPE=off, VOICE_REVIEWED=false and VOICE_ACCESS_SUBJECTS empty. Review UK-REVIEW.md before rollout. Existing media preferences need a fresh choice because the notice changed.

@@ -21,7 +21,7 @@ function embed(t,live=false){
  return `<div id="playerBox" class="stack wide">${html}<a target="_blank" rel="noopener" href="${esc(link)}">Open on ${t.provider}</a></div>`
 }
 function mediaChoice(){
- return `<div class="stack strip"><p class="sub">Optional players and artwork send your IP and device details to YouTube or other enabled providers. They may use cookies. You can play with external links instead.</p><div class="grid"><button class="small" type="button" data-media="accept">Accept media</button><button class="small" type="button" data-media="reject">Reject media</button></div><p class="sub">Media preference · ${optIn()?'accepted':localStorage.mediaChoice?'rejected':'off'}</p></div>`
+ return `<div class="stack strip"><p class="sub">Use external media only if you meet the provider’s age rules. Track filters can miss explicit content. Optional players and artwork send your IP and device details to YouTube or other enabled providers. They may use cookies. You can play with external links instead.</p><div class="grid"><button class="small" type="button" data-media="accept">Accept media</button><button class="small" type="button" data-media="reject">Reject media</button></div><p class="sub">Media preference · ${optIn()?'accepted':localStorage.mediaChoice?'rejected':'off'}</p></div>`
 }
 function displayPreview(t){
  const out=$('matches'),yt=t.provider==='YouTube'

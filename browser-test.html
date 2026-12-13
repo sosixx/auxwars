@@ -15,8 +15,8 @@ const stateOf=w=>w.eval('state')
 const seat=(w,id)=>w.document.querySelector('[data-seat="'+id+'"].speaking')
 const setup=async pool=>{
  const s={pool,public:false,rounds:2,listen:60,search:60,voice:'listen'}
- await a.act('create',{name:'Alpha',adult:true,s,bots:1})
- await b.act('join',{name:'Bravo',adult:true,code:stateOf(a).code})
+ await a.act('create',{name:'Alpha',s,bots:1})
+ await b.act('join',{name:'Bravo',code:stateOf(a).code})
  await until(()=>stateOf(a).players.length===3,'joining')
  for(const w of [a,b])await w.act('ready')
  await until(()=>stateOf(a).players.every(p=>p.ready),'ready')
@@ -31,6 +31,55 @@ async function spin(pool){
  for(const w of [a,b])if(w.document.documentElement.scrollWidth>w.innerWidth+2)throw Error('horizontal overflow '+w.innerWidth)
 }
 async function exit(){await b.act('leave');await a.act('leave')}
+async function firstGame(){
+ const waitPhase=phase=>until(()=>[a,b].every(w=>stateOf(w)?.phase===phase),phase)
+ click(a,'help')
+ if(a.document.querySelectorAll('.guide li').length!==4)throw Error('missing guide')
+ click(a,'gotIt')
+ el(a,'name').value='First DJ';click(a,'create')
+ if(el(a,'method').value!=='random'||a.document.querySelector('.advanced').open)throw Error('defaults')
+ el(a,'method').value='host';el(a,'rounds').value='1'
+ el(a,'setup').requestSubmit()
+ await until(()=>el(a,'ready'),'create as guest')
+ click(a,'manage');el(a,'bots').value='1';el(a,'practice').requestSubmit()
+ await until(()=>stateOf(a).players.length===2,'practice bot')
+ click(b,'join');el(b,'nick').value='Next DJ';el(b,'code').value=stateOf(a).code
+ el(b,'joinform').requestSubmit()
+ await waitPhase('lobby')
+ for(const w of [a,b])click(w,'ready')
+ await until(()=>!el(a,'start').disabled,'start enabled')
+ click(a,'start');await waitPhase('choose')
+ if(el(b,'category')||stateOf(b).choices)throw Error('private picker')
+ const q=el(a,'category')
+ q.value='Jazz';q.dispatchEvent(new a.Event('input'))
+ if(!a.document.querySelector('[data-choice="Jazz"]'))throw Error('search')
+ q.value='90s Jungle';q.dispatchEvent(new a.Event('input'));click(a,'confirmPick')
+ await waitPhase('submit')
+ for(const [i,w] of [a,b].entries()){
+  if(stateOf(w).genre!=='90s Jungle')throw Error('custom reveal')
+  el(w,'query').value='https://youtu.be/aaaaaaaaaa'+i
+  click(w,'go')
+  await until(()=>el(w,'lock'),'preview')
+  click(w,'lock')
+  await until(()=>stateOf(w).submitted,'submitted')
+ }
+ await waitPhase('listen')
+ for(let i=0;i<3;i++){
+  await until(()=>stateOf(a).index===i,'listen '+i)
+  if(stateOf(a).end-stateOf(a).start!==60000)throw Error('listening duration')
+  click(a,'skip')
+ }
+ await waitPhase('vote')
+ for(const w of [a,b]){
+  w.document.querySelector('[data-v]').click()
+  click(w,'cast')
+ }
+ await waitPhase('results')
+ click(a,'skip')
+ await waitPhase('final')
+ await exit()
+ log('First game · help, host search, custom theme, preview, submission, listening, voting and results passed')
+}
 async function tests(){
  const contexts=[]
  for(const w of [a,b]){
@@ -42,6 +91,7 @@ async function tests(){
   Object.defineProperty(w.navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>bus.stream.clone()})
   w.eval('muted=true')
  }
+ await firstGame()
  await setup('VIBE')
  for(const w of [a,b]){
   click(w,'voiceStatus');click(w,'joinVoice')

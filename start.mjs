@@ -22,7 +22,7 @@ if(!production)await import('./scripts/build.mjs')
 const {default:app}=await import('./dist/server/index.js')
 const DB=database(file)
 const voices=voiceService(env,production)
-const runtime={...env,VOICE_SCOPE:voices.scope,APP_ORIGIN:origin,DB,SOCKET_IO_ENABLED:true}
+const runtime={...env,PRODUCTION_VOICE_GATE:production,VOICE_SCOPE:voices.scope,APP_ORIGIN:origin,DB,SOCKET_IO_ENABLED:true}
 function headersFor(req){
  const headers=new Headers(req.headers)
  const ip=railway&&isIP(req.headers['x-real-ip'])?req.headers['x-real-ip']:req.socket.remoteAddress

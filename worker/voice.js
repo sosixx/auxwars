@@ -196,7 +196,8 @@ const voice=(()=>{
   mic.classList.toggle('armed',!!stream)
   mic.classList.toggle('live',sending)
   mic.setAttribute('aria-pressed',String(!!stream))
-  mic.title=stream?'Mute and release microphone':'Enable microphone'
+  mic.title=stream?'Mute and release microphone':joined?'Enable microphone':'Join voice first using the speaker button'
+  $('voiceStatus').title='Voice settings, microphone and volume'
   hold.hidden=!stream||mode!=='ptt'||paused()
   hold.textContent='Hold · '+key.slice(3)
  }

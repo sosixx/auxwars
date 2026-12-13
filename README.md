@@ -4,6 +4,12 @@
 
 Review the [UK launch checklist](UK-REVIEW.md) before public access. A Railway domain allows guest access without the separate private hosting gate.
 
+## First game
+
+Choose How to Play for the four-step guide. Create a private room, choose Regular (Classic or Underground) or VIBE, then share the invitation. Everyone marks ready and the host starts.
+
+Random keeps the draw hidden until the wheel stops. Host Picks and Players Take Turns give the chooser 30 seconds to search or enter a new theme. Only that player receives the list. A missed turn or detected disconnect starts the random wheel. The listening window defaults to 60 seconds. VIBE keeps it fixed. Run node selection-test.mjs for the mode and selection matrix.
+
 ## Run and verify
 
 Use Node 24 and npm. In this folder run `npm ci`, copy `.env.example` to `.env`, and populate the settings you need. Do not put secrets in JavaScript, the Git repository, error reports or screenshots. Generate a unique random secret of at least 32 bytes in your password manager for BETTER_AUTH_SECRET and keep it stable across deployments. APP_ORIGIN must be the exact HTTPS origin with no path or trailing slash, or http://localhost:3847 for development.
@@ -22,7 +28,7 @@ Railway uses Socket.IO over WebSocket for immediate change notifications and ind
 
 ## Accounts and email
 
-The application uses Better Auth with HTTP-only session cookies, same-origin POST checks, provider state validation, a fresh sign-in requirement for sensitive actions, database-backed rate limits and salted password hashes. A guest seat is separate from an account. Stay outside a game when signing in, signing out, linking or deleting. Register with a unique name, an address you control and 12–128 characters for the password. The minimum age of 18 is an interim operator rule. Terms acceptance and privacy acknowledgement use separate required inputs and server timestamps. Bump policyVersion in worker/genres.js when revising the texts.
+The application uses Better Auth with HTTP-only session cookies, same-origin POST checks, provider state validation, a fresh sign-in requirement for sensitive actions, database-backed rate limits and salted password hashes. A guest seat is separate from an account. Stay outside a game when signing in, signing out, linking or deleting. Register with a unique name, an address you control and 12–128 characters for the password. Registration does not collect age. See UK-REVIEW.md for the shared safety defaults and pending eligibility review. Terms acceptance and privacy acknowledgement use separate required inputs and server timestamps. Bump policyVersion in worker/genres.js when revising the texts.
 
 Set RESEND_API_KEY and MAIL_FROM using a verified domain and an authorised sender in Resend. When the transport is available, new email registrations require verification, reset links are sent via the server, and successful reset revokes earlier sessions. Without mail, local email-password accounts can sign in as unverified and cannot link identities or become moderators. Keep this restricted to private testing. Prior to activating email, review and reconcile unverified accounts, require proof of mailbox control via password recovery and revoke old sessions. Do not manually mark those accounts as verified. Check delivery, expiry, abuse handling, privacy notices and sender records.
 
@@ -40,7 +46,7 @@ Set credentials as secret runtime variables on the server. Changing the URL requ
 
 Set OPERATOR_NAME, OPERATOR_ADDRESS and CONTACT_EMAIL to real, monitored details. Add verified moderator email addresses to MODERATOR_EMAILS as a comma-separated list. Use Profile → Moderation and Reports & complaints to review cases. Staff access depends on a verified address. The application does not assign an administrator automatically. The host’s practice bot control is independent of moderation.
 
-Profile photos are cropped locally to a 192-pixel square from PNG, JPEG or WebP up to 2 MB and 16 megapixels. Only the new PNG is sent to the server. The server checks dimensions, decompression size and integrity, decodes, strips ancillary data and re-encodes before storing. Uploaded images are available to people with their random URL. Account and guest blocks are distinct. Guest blocking cannot prevent someone from returning on a different browser. Use the operating checklist for retention, escalation and outstanding legal reviews.
+Profile photos are cropped locally to a 192-pixel square from PNG, JPEG or WebP up to 2 MB and 16 megapixels. Only the new PNG is sent to the server. The server checks dimensions, decompression size and integrity, decodes, strips ancillary data and re-encodes before storing. Only the signed-in owner can retrieve a portrait. Other players see game avatars. Account and guest blocks are distinct. Guest blocking cannot prevent someone from returning on a different browser. Use the operating checklist for retention, escalation and outstanding legal reviews.
 
 ## Draws and voice
 

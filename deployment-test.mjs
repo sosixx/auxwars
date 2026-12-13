@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {request,createServer} from 'node:http'
@@ -40,8 +41,9 @@ function http(path,body,headers={},method=body?'POST':'GET'){
  })
 }
 const tokens=[crypto.randomUUID(),crypto.randomUUID()]
+env.VOICE_ACCESS_SUBJECTS=tokens.map(t=>'guest:'+createHash('sha256').update(t).digest('hex')).join(',')
 async function play(i,action,data={}){
- const res=await http('/api',{action,code,token:tokens[i],name:'DJ '+i,adult:true,...data})
+ const res=await http('/api',{action,code,token:tokens[i],name:'DJ '+i,...data})
  assert.equal(res.status,200,res.text)
  return JSON.parse(res.text)
 }

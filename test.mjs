@@ -10,7 +10,7 @@ Date.now=()=>now
 globalThis.fetch=async url=>Response.json({title:'Song '+url.slice(-2),author_name:'Artist'})
 const users=Array.from({length:13},()=>crypto.randomUUID())
 async function call(i,action,data={},bad=false){
- let req=new Request('https://example.org/api',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({action,adult:true,name:'Player '+i,token:users[i],round:1,code,...data})})
+ let req=new Request('https://example.org/api',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({action,name:'Player '+i,token:users[i],round:1,code,...data})})
  let res=await app.fetch(req,{DB}),r=await res.json()
  assert.equal(res.ok,!bad,action+' '+(r.error||''))
  return r
@@ -23,8 +23,9 @@ await call(1,'settings',{s},true)
 await call(1,'voicePolicy',{policy:'off'},true)
 await call(1,'voiceRestrict',{player:(await call(0,'poll')).me,restrict:true},true)
 await call(0,'start',{},true)
-await call(2,'chat',{message:'hello'})
-assert.equal((await call(1,'poll')).chat[0].message,'hello')
+await call(2,'chat',{message:'Private free text'},true)
+await call(2,'chat',{message:'Hello!'})
+assert.equal((await call(1,'poll')).chat[0].message,'Hello!')
 for(let i=0;i<3;i++)await call(i,'ready')
 let spin=await call(0,'start');assert(!('genre' in spin)&&!('wheel' in spin))
 now+=7100

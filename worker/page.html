@@ -30,8 +30,8 @@
 </section>
 </div>
 <section id="panel" hidden></section><div id="game" hidden>
-<div class="row between wrap"><div class="row"><button class="small yellow" id="copy"></button><button class="small" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
-<div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><div id="tools" class="row wrap between"></div><section class="stage stack box" id="stage"></section></div>
+<div class="row between wrap"><div class="row"><button class="small yellow" title="Copy room code" id="copy"></button><button class="small" title="Copy a link to this room" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
+<div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><ol aria-label="Round progress" id="steps" hidden></ol><p id="nextStep" class="sub" role="status" hidden></p><div id="tools" class="row wrap between"></div><section class="stage stack box" id="stage"></section></div>
 <div class="stack"><div id="voice" hidden></div><section id="players" class="box stack"></section><section class="box stack"><h3>Room chat</h3><div class="chat" id="chat"></div><form class="row" id="send"><input id="message" maxlength="240" placeholder="Say something…" required aria-label="Chat message"><button class="small yellow">Send</button></form></section></div>
 </div></div><footer class="row wrap"><button class="plain small" data-page="legal">Legal</button><button class="plain small" data-page="privacy">Privacy settings</button><button class="plain small" data-page="reports">Reports &amp; complaints</button></footer></main>
 <dialog id="modal"></dialog><div hidden role="status" id="toast"></div>

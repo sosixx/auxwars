@@ -69,6 +69,9 @@ async function normalisePNG(data){
  return btoa(Array.from(encode(bitmap),n=>String.fromCharCode(n)).join(''))
  }catch{throw Error('Invalid profile picture')}
 }
+function voiceEligible(env,subject){
+ return !env.PRODUCTION_VOICE_GATE||String(env.VOICE_ACCESS_SUBJECTS||'').split(',').map(s=>s.trim()).includes(subject)
+}
 async function identity(req,env,b){
  check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token),'Invalid player')
  let session=await sessionFor(req,env),u=session?.user
@@ -78,7 +81,7 @@ async function identity(req,env,b){
 async function accountInfo(env,who,full=false){
  const {u,subject,staff,session}=who,db=env.DB
  const blocks=await rows(db,'SELECT subject,label,made FROM blocks WHERE owner=?',subject)
- const base={blocks,staff,voiceScope:env.SOCKET_IO_ENABLED===true?env.VOICE_SCOPE:'off',auth:authReady(env),mail:mailReady(env),providers:authReady(env)?providers(env):[],spotify:env.SPOTIFY_GAME_APPROVED==='true',operator:env.OPERATOR_NAME||'',address:env.OPERATOR_ADDRESS||'',contact:env.CONTACT_EMAIL||''}
+ const base={blocks,staff,voiceScope:voiceEligible(env,subject)&&env.SOCKET_IO_ENABLED===true?env.VOICE_SCOPE:'off',auth:authReady(env),mail:mailReady(env),providers:authReady(env)?providers(env):[],spotify:env.SPOTIFY_GAME_APPROVED==='true',operator:env.OPERATOR_NAME||'',address:env.OPERATOR_ADDRESS||'',contact:env.CONTACT_EMAIL||''}
  if(u){
  const accounts=await rows(db,'SELECT a.providerId AS provider,a.id,p.url FROM account a LEFT JOIN providers p ON p.uid=a.userId AND p.provider=a.providerId WHERE a.userId=?',u.id)
  const games=await rows(db,'SELECT mode,won,votes,genres,finished FROM outcomes WHERE uid=? ORDER BY finished DESC',u.id)
@@ -104,7 +107,7 @@ async function community(req,env,b,who){
  await limit(db,subject+':'+a,20)
  if(a==='profile'){
  check(u,'Sign in first')
- check(handle(b.name),'Use 2–20 letters, numbers, spaces, dots, dashes or underscores.')
+ check(handle(b.name)&&safeText(b.name),'Use 2–20 letters, numbers, spaces, dots, dashes or underscores.')
  check(!await one(db,'SELECT id FROM user WHERE name=? COLLATE NOCASE AND id<>?',b.name,u.id),'Name in use.')
  const edits=[]
  let image=u.image

@@ -19,10 +19,12 @@ async function remote(url,options){
  check(res?.ok,'Provider unavailable or item restricted. Try another track or paste a direct link.')
  return res.json()
 }
+const cleanTrack=(title,artist='')=>!/(?:\bexplicit\b|\bnsfw\b|\buncensored\b|\b18\+|\bporn\b|\bxxx\b|\bnudes?\b)/i.test(title+' '+artist)
 async function lookup(url){
  let t=parseLink(url),yt=t.provider==='YouTube'
  let m=await remote((yt?'https://www.youtube.com/oembed?format=json&url=':'https://open.spotify.com/oembed?url=')+encodeURIComponent(t.url))
  check(m.title,'Track unavailable')
+ check(cleanTrack(m.title,m.author_name),'That track is flagged. Try a clean version.')
  return {...t,title:m.title.slice(0,200),artist:m.author_name||'',art:m.thumbnail_url||''}
 }
 let access,expires=0
@@ -30,23 +32,24 @@ async function search(env,b){
  let q=encodeURIComponent(String(b.q).trim().slice(0,100))
  check(q,'Enter a search')
  if(b.provider==='Spotify'){
- check(env.SPOTIFY_CLIENT_ID&&env.SPOTIFY_CLIENT_SECRET,'Spotify search needs server credentials. Search on Spotify and paste a link.')
+ check(env.SPOTIFY_CLIENT_ID&&env.SPOTIFY_CLIENT_SECRET,'Open Spotify below, then paste a track link here.')
  if(Date.now()>expires){
  let auth=await remote('https://accounts.spotify.com/api/token',{method:'POST',headers:{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID+':'+env.SPOTIFY_CLIENT_SECRET),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'})
  access=auth.access_token;expires=Date.now()+3000000
  }
  let data=await remote('https://api.spotify.com/v1/search?type=track&limit=8&market=GB&q='+q,{headers:{Authorization:'Bearer '+access}})
- return data.tracks.items.filter(Boolean).map(t=>({title:t.name,artist:t.artists.map(a=>a.name).join(', '),art:t.album.images[0]?.url,url:t.external_urls.spotify}))
+ return data.tracks.items.filter(t=>t&&t.explicit===false&&cleanTrack(t.name,t.artists.map(a=>a.name).join(' '))).map(t=>({title:t.name,artist:t.artists.map(a=>a.name).join(', '),art:t.album.images[0]?.url,url:t.external_urls.spotify}))
  }
- check(env.YOUTUBE_API_KEY,'YouTube search needs a server key. Search on YouTube and paste a link.')
- let data=await remote('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q='+q+'&key='+encodeURIComponent(env.YOUTUBE_API_KEY))
- return data.items.map(t=>({title:t.snippet.title,artist:t.snippet.channelTitle,art:t.snippet.thumbnails.default.url,url:'https://www.youtube.com/watch?v='+t.id.videoId}))
+ check(env.YOUTUBE_API_KEY,'Open YouTube below, then paste a video link here.')
+ let data=await remote('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=8&q='+q+'&key='+encodeURIComponent(env.YOUTUBE_API_KEY))
+ return data.items.filter(t=>cleanTrack(t.snippet.title,t.snippet.channelTitle)).map(t=>({title:t.snippet.title,artist:t.snippet.channelTitle,art:t.snippet.thumbnails.default.url,url:'https://www.youtube.com/watch?v='+t.id.videoId}))
 }
 function configure(s){
  if(s?.listen===undefined)s={...s,listen:60}
  check(s&&poolNames.includes(s.pool)&&[1,2,3,5,7,10].includes(s.rounds)&&[30,60,90,120,180].includes(s.search)&&[15,30,45,60,90].includes(s.listen), 'Select a game mode and valid timers.')
  check(['always','listen','off'].includes(s.voice??'listen'),'Invalid voice setting')
- return {pool:s.pool,voice:s.voice??'listen',rounds:s.rounds,listen:s.pool==='VIBE'?60:s.listen,search:s.search,public:!!s.public,ranked:!!s.ranked}
+ check(['random','host','turns'].includes(s.method??'random'),'Choose how to get a genre or vibe.')
+ return {pool:s.pool,method:s.method??'random',voice:s.voice??'listen',rounds:s.rounds,listen:s.pool==='VIBE'?60:s.listen,search:s.search,public:!!s.public,ranked:!!s.ranked}
 }
 const active=(p,n)=>!p.left&&n-p.seen<22000
 function phase(r,name,n,duration=0){r.phase=name;r.start=n;r.end=duration?n+duration*1000:0}
@@ -62,16 +65,55 @@ function depart(r,p,n){
  phase(r,'lobby',n)
  }
 }
+function safeText(text){
+ const plain=text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[01345789@$!]/g,c=>({'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','9':'g','@':'a','$':'s','!':'i'})[c])
+ const compact=plain.replace(/[^a-z]/g,'').replace(/(.)\1{2,}/g,'$1$1')
+ return !/(fuck|fuk|shit|bitch|cunt|nigg[ae]|fagg?ot|retard|porn|nudes?|sext|dickpic|blowjob|rape\b|kill(yourself|urself)|kys\b|suicide|childsex|nazi|whore|slut|onlyfans|snapchat|telegram|discordgg|whatsapp|instagram|https?|www)/i.test(compact)
+ &&!/\b(sex|xxx|asshole|piss|rape|kill yourself|dm me|add me|send pics|slur|gore)\b/i.test(plain)
+ &&!/(?:\d[\s().+-]*){7}|@|:\/\/|\w\.(?:com|io|org|net|uk|gg|me|co)\b/i.test(text)
+}
+const categoryKey=s=>s.normalize('NFKC').trim().toLowerCase().replace(/[\s'’&-]+/g,'')
+function available(r){
+ const used=new Set(r.used.map(categoryKey))
+ return pools[r.s.pool].filter(g=>!used.has(categoryKey(g)))
+}
+function pickCategory(r,value){
+ check(typeof value==='string'&&value.length<=100,'Enter a genre or vibe.')
+ const name=value.normalize('NFKC').trim().replace(/\s+/g,' ')
+ const key=categoryKey(name)
+ check(!r.used.some(g=>categoryKey(g)===key),'Already played. Choose something new.')
+ const match=pools[r.s.pool].find(g=>g.toLowerCase()===name.toLowerCase())
+ if(match)return match
+ check(name.length>=2&&name.length<=48&&/^[\p{Script=Latin}0-9][\p{Script=Latin}0-9 &’'(),-]*$/u.test(name)&&/\p{Script=Latin}/u.test(name)&&safeText(name),'Use a respectful music theme, 2–48 letters and numbers. No links or contacts.')
+ return name
+}
+function randomDraw(r,n){
+ let choices=available(r)
+ if(!choices.length){choices=pools[r.s.pool];r.used=[]}
+ r.genre=choices[random(choices.length)];r.used.push(r.genre)
+ r.slot=random(12);r.chooser=null
+ phase(r,'spin',n,7)
+}
 function spin(r,n){
  if(r.round>0)r.players=r.players.filter(p=>!p.left)
- if(r.round===0){r.recorded=false;r.match=crypto.randomUUID();r.players.forEach(x=>{x.wins=[];x.received=0})}
- let a=pools[r.s.pool]||pools.Classic
- let choices=a.filter(g=>!r.used.includes(g))
- if(!choices.length){choices=a;r.used=[]}
- r.genre=choices[random(choices.length)];r.used.push(r.genre)
- r.slot=random(12)
- r.round++;r.tracks=[];r.index=0;r.players.forEach(p=>{p.vote=null;p.delta=0})
- phase(r,'spin',n,7)
+ if(r.round===0){
+  r.recorded=false;r.match=crypto.randomUUID();r.players.forEach(x=>{x.wins=[];x.received=0})
+  r.turns=r.players.filter(p=>!p.bot).map(p=>p.id)
+ }
+ r.round++;r.tracks=[];r.index=0;r.genre=null;r.players.forEach(p=>{p.vote=null;p.delta=0})
+ if(!r.s.method||r.s.method==='random')return randomDraw(r,n)
+ const online=r.players.filter(p=>!p.bot&&active(p,n))
+ if(r.s.method==='host')r.chooser=r.host
+ else{
+  const turns=r.turns||[]
+  r.chooser=null
+  for(let i=0;i<turns.length;i++){
+   const id=turns.shift();turns.push(id)
+   if(online.some(p=>p.id===id)){r.chooser=id;break}
+  }
+ }
+ if(!online.some(p=>p.id===r.chooser))return randomDraw(r,n)
+ phase(r,'choose',n,30)
 }
 function options(r,p){return r.tracks.filter(t=>t.by!==p.id)}
 function finish(r,n){
@@ -132,7 +174,8 @@ function advance(r,n){
  for(let i=0;i<200;i++){
  botTurns(r,n)
  let due=r.end&&n>=r.end,at=due?r.end:n
- if(r.phase==='spin'&&due)phase(r,'submit',at,r.s.search)
+ if(r.phase==='choose'&&(due||!r.players.some(p=>p.id===r.chooser&&active(p,n))))randomDraw(r,at)
+ else if(r.phase==='spin'&&due)phase(r,'submit',at,r.s.search)
  else if(r.phase==='submit'&&(due||r.players.every(p=>p.left||r.tracks.some(t=>t.by===p.id)))){
  shuffle(r.tracks)
  if(r.tracks.length)phase(r,'listen',at,r.s.listen)
@@ -156,10 +199,10 @@ function update(r,b,n,track,who,blocked){
  P.forEach(x=>x.ready=!!x.bot)
  check(r.phase==='lobby','Game already started')
  check(P.length<12,'Room full')
- check(b.adult===true,'Confirm you are 18 or older to play.')
+ check(safeText(who.u?.name||String(b.name||'')),'Choose a friendly nickname without contact details.')
  check(!P.some(x=>x.subject===who.subject||blocked.has(x.subject)),'Room unavailable for this profile.')
  let name=who.u?.name||String(b.name||'').trim()
- check(name&&name.length<=20&&!P.some(x=>x.name.toLowerCase()===name.toLowerCase()),'Choose a unique name up to 20 characters')
+ check(handle(name)&&!P.some(x=>x.name.toLowerCase()===name.toLowerCase()),'Choose a unique name up to 20 characters')
  P.push(p={uid:who.u?.id,subject:who.subject,pic:who.pic,token:b.token,id:crypto.randomUUID(),name,avatar:who.u?Number(who.u.image?.split(':')[1])||0:Number.isInteger(b.avatar)&&b.avatar>=0&&b.avatar<6?b.avatar:0,ready:false,score:0,seen:n})
  }
  check(p,'Session expired')
@@ -168,6 +211,7 @@ function update(r,b,n,track,who,blocked){
  advance(r,n)
  P=r.players;const host=p.id===r.host,lobby=r.phase==='lobby'
  const practice=P.some(x=>x.bot)
+ if(r.s.public)r.quickOnly=true
  if(a==='bots'||(a==='create'&&b.bots)){
  check(lobby&&host)
  bots(r,b.bots);P=r.players
@@ -181,6 +225,8 @@ function update(r,b,n,track,who,blocked){
  depart(r,p,n);P=r.players
  }else if(a==='chat'){
  let message=String(b.message||'').trim()
+ check(!(r.quickOnly||r.s.public)||quickChat.includes(message),'Use a quick message in public rooms.')
+ check(safeText(message),'Please keep messages friendly and leave out contact details.')
  check(!/https?:|www\.|discord\.gg|\S+@\S+/.test(message.toLowerCase()),"Keep links and contact details out of chat.")
  check(message&&message.length<=240&&n-(p.last||0)>500,'Wait a moment or shorten your message')
  p.last=n;r.chat=[...r.chat,{name:p.name,message,player:p.id,registered:!!p.uid,subject:p.subject,avatar:p.avatar,pic:p.pic}].slice(-50)
@@ -192,12 +238,17 @@ function update(r,b,n,track,who,blocked){
  check(host&&target&&typeof b.restrict==='boolean')
  target.voiceRestricted=b.restrict
  }else if(a==='settings'){
- check(lobby&&host);r.s=configure(b.s);check(!practice||!r.s.public,"Remove bots before making this room public.");P.forEach(x=>x.ready=!!x.bot)
+ check(lobby&&host);r.s=configure(b.s);if(r.s.public)r.quickOnly=true;check(!practice||!r.s.public,"Remove bots before making this room public.");P.forEach(x=>x.ready=!!x.bot)
  }else if(a==='ready'){
  check(lobby);p.ready=!p.ready
  }else if(a==='start'){
  check(host&&lobby&&P.length>=2&&P.every(x=>x.ready&&(x.bot||active(x,n))),'All players must be ready')
  spin(r,n)
+ }else if(a==='choose'){
+ check(r.phase==='choose'&&r.chooser===p.id&&r.round===b.round&&r.start===b.start&&n<r.end,'That selection turn has ended.')
+ const category=pickCategory(r,b.category)
+ r.genre=category;r.used.push(category);r.chooser=null
+ phase(r,'submit',n,r.s.search)
  }else if(a==='submit'){
  check(r.phase==='submit'&&b.round===r.round&&!r.tracks.some(t=>t.by===p.id))
  check(!r.tracks.some(t=>t.url===track.url||t.title.trim().toLowerCase()===track.title.trim().toLowerCase()&&t.artist===track.artist),'Already submitted. Pick another track.')
@@ -215,8 +266,9 @@ function update(r,b,n,track,who,blocked){
  advance(r,n)
  P=r.players
  let reveal=['results','final'].includes(r.phase)
- return {now:n,voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='spin'?{slot:r.slot??0}:{genre:r.genre}),index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)).map(({subject,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
- duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:blocked.has(rest.subject)?'':rest.pic,avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
+ return {now:n,quickOnly:!!(r.quickOnly||r.s.public),voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='choose'?{chooser:r.chooser,...(p.id===r.chooser?{choices:available(r)}:{})}:r.phase==='spin'?{slot:r.slot??0}:{genre:r.genre}),
+ ballots:r.phase==='vote'?P.filter(x=>!x.left&&x.vote).length:0,index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)&&(!(r.quickOnly||r.s.public)||quickChat.includes(m.message))).map(({subject,pic,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
+ duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:id===p.id?rest.pic:'',avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
  tracks:r.tracks.filter((t,i)=>reveal||r.phase==='vote'||r.phase==='listen'&&i<=r.index||t.by===p.id&&r.phase==='submit').map(({by,...t})=>({...t,mine:by===p.id,by:reveal?by:undefined}))}
 }
 async function api(b,env,who){
@@ -224,11 +276,12 @@ async function api(b,env,who){
  const blocked=new Set((await rows(db,"SELECT CASE WHEN owner=? THEN subject ELSE owner END AS other FROM blocks WHERE owner=? OR subject=?",who.subject,who.subject,who.subject)).map(x=>x.other))
  if(a==='list'){
  let rows=await db.prepare('SELECT data FROM rooms WHERE listed=1 AND updated>? ORDER BY updated DESC LIMIT 60').bind(n-25000).all()
- return rows.results.map(row=>JSON.parse(row.data)).filter(r=>r.players.some(p=>active(p,n))&&r.players.length<12&&!r.players.some(p=>blocked.has(p.subject))).map(r=>({code:r.code,name:r.players.find(p=>p.id===r.host)?.name,pool:r.s.pool,count:r.players.length}))
+ return rows.results.map(row=>JSON.parse(row.data)).filter(r=>r.players.some(p=>active(p,n))&&r.players.length<12&&!r.players.some(p=>blocked.has(p.subject))).map(r=>({code:r.code,name:r.players.find(p=>p.id===r.host)?.name,pool:r.s.pool,method:r.s.method||'random',count:r.players.length}))
  }
  check(/^[a-f0-9-]{36}$/.test(b.token),'Invalid player')
  let create=a==='create',code=create?Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[random(32)]).join(''):String(b.code).toUpperCase()
  let track
+ if(a==='choose')await limit(db,who.subject+':choose',30)
  if(['create','join'].includes(a)){
  await limit(db,who.subject+':rooms',25)
  if(create)await expire(db)
@@ -271,7 +324,7 @@ async function api(b,env,who){
  let [result]=await db.batch(writes)
  if(!result.meta.changes)continue
  }
- view.voiceAvailable=env.SOCKET_IO_ENABLED===true&&(env.VOICE_SCOPE==='public'||env.VOICE_SCOPE==='private'&&!r.s.public)
+ view.voiceAvailable=voiceEligible(env,who.subject)&&env.SOCKET_IO_ENABLED===true&&(env.VOICE_SCOPE==='public'||env.VOICE_SCOPE==='private'&&!r.s.public)
  if(a==='preview')return lookup(b.url)
  if(a==='search')return search(env,b)
  return view
@@ -288,7 +341,8 @@ export default {async fetch(req,env){
  if(req.method==='GET'){
  if(path==='/share.png')return new Response(bytesOf(share),{headers:{'content-type':'image/png'}})
  if(path.startsWith('/portrait/')){
- const img=await one(env.DB,'SELECT png FROM portraits WHERE id=?',path.slice(10))
+ const session=await sessionFor(req,env)
+ const img=session?.user&&await one(env.DB,'SELECT png FROM portraits WHERE id=? AND uid=?',path.slice(10),session.user.id)
  return img?new Response(bytesOf(img.png),{headers:{'content-type':'image/png','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404})
  }
  return new Response(page.replaceAll('__BASE_URL__',originOf(req,env)).replace('<script>',env.SOCKET_IO_ENABLED===true?'<script src="/socket.io/socket.io.js"></script><script>':'<script>'),{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}})

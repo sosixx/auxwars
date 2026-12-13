@@ -14,7 +14,12 @@ assert(!page.includes('__BASE_URL__'))
 assert(page.includes('https://example.org/share.png'))
 assert.equal((await app.fetch(new Request('https://example.org/share.png'),{})).headers.get('content-type'),'image/png')
 const {defaults,pools}=new Function(source('genres.js')+';return {defaults,pools}')()
+const presets=new Function(code.split('\n')[0]+';return quickChat')()
+assert.deepEqual(presets,new Function(source('genres.js')+';return quickChat')())
 assert.equal(defaults.listen,60)
+assert.equal(defaults.method,'random')
+assert(!page.includes('adult:true')&&!page.includes('name="age"')&&!page.includes('I am at least 18'))
+assert(page.includes('Players Take Turns')&&page.includes('Advanced settings'))
 assert.equal(pools.Classic.length,27)
 assert.equal(new Set(pools.Underground).size,pools.Underground.length)
 assert(pools.Underground.length>=100)
@@ -23,7 +28,7 @@ assert(!page.includes('Microhouse')&&!page.includes('4AM warehouse rave')&&!page
 assert(!page.includes('r.genre)*')&&!page.includes('r.wheel'))
 const client=source('client.js')
 const logic=client.slice(client.indexOf('function mainMenu()'),client.indexOf("on('leave',mainMenu)"))
-for(const phase of [null,'lobby','spin','submit','listen','vote','results','final']){
+for(const phase of [null,'lobby','choose','spin','submit','listen','vote','results','final']){
  let handlers={},left=0,closed=0,shown=0,home=0
  const menu=new Function('state','dialog','on','act','$','closePanel','history','window','list',logic+';return mainMenu')
  const invoke=menu(phase?{phase}:null,()=>shown++,(key,fn)=>handlers[key]=fn,async a=>{assert.equal(a,'leave');left++;return true},()=>({close(){closed++}}),()=>home++,{replaceState(){}},{scrollTo(){}},()=>{})
