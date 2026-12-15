@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>AUX WARS local checks</title>
 <style>body{background:#141411;color:#eee;font:16px monospace}iframe{border:1px solid #aaa;transform-origin:0 0}button{padding:14px}</style>
-<button id="run">Run browser checks</button><pre id="log"></pre>
+<button id="run">Run browser checks</button><button id="youtube">Test real YouTube embeds</button><pre id="log"></pre>
 <iframe width="390" height="780" src="/"></iframe><iframe width="1040" height="780" src="/"></iframe>
 <script>
 const [a,b]=Array.from(document.querySelectorAll('iframe'),f=>f.contentWindow)
@@ -24,9 +24,14 @@ const setup=async pool=>{
 async function spin(pool){
  await a.act('start')
  await until(()=>[a,b].every(w=>stateOf(w).phase==='spin'),'spin')
- if(stateOf(a).end!==stateOf(b).end||[a,b].some(w=>stateOf(w).genre||el(w,'disc').textContent.replace(/\s/g,'')!=='?'.repeat(12)))throw Error('leak or clock mismatch')
+ if(stateOf(a).end!==stateOf(b).end||[a,b].some(w=>stateOf(w).genre||stateOf(w).slot!=null||el(w,'rotor').querySelectorAll('text').length!==8||JSON.stringify(stateOf(a).shortlist)!==JSON.stringify(stateOf(w).shortlist)))throw Error('leak or clock mismatch')
  const times=await Promise.all([a,b].map(async w=>{await until(()=>stateOf(w).phase==='submit','draw');return Date.now()}))
  if(stateOf(a).genre!==stateOf(b).genre||Math.abs(times[0]-times[1])>700)throw Error('draw mismatch')
+ await until(()=>[a,b].every(w=>el(w,'wheelStatus')?.textContent===stateOf(w).genre),'landing')
+ for(const w of [a,b]){
+ const slot=stateOf(w).shortlist.indexOf(stateOf(w).genre)
+ if((el(w,'rotor').transform.baseVal.getItem(0).angle+slot*45)%360!==0)throw Error('pointer alignment')
+ }
  log(pool+' reveal passed · '+Math.abs(times[0]-times[1])+' ms difference')
  for(const w of [a,b])if(w.document.documentElement.scrollWidth>w.innerWidth+2)throw Error('horizontal overflow '+w.innerWidth)
 }
@@ -139,5 +144,44 @@ async function tests(){
  for(const pool of ['Classic','Underground']){await setup(pool);await spin(pool);await exit()}
  contexts.forEach(c=>c.close());log('ALL PASSED')
 }
+// Explicit opt-in only. This separate test contacts the official YouTube embed.
+async function realPlayer(){
+ for(const w of [a,b]){
+  if(stateOf(w))await w.act('leave')
+  w.eval('token=crypto.randomUUID()')
+ }
+ const s={pool:'Classic',public:false,rounds:1,listen:60,search:180,method:'host'}
+ await a.act('create',{name:'Record A',s,bots:1})
+ await b.act('join',{name:'Record B',code:stateOf(a).code})
+ for(const w of [a,b])await w.act('ready')
+ await a.act('start')
+ await a.act('choose',{category:'Jazz',start:stateOf(a).start})
+ await until(()=>el(b,'query'),'pick')
+ const ids=['hTWKbfoikeg','fJ9rUzIMcZQ']
+ for(const [i,w] of [a,b].entries()){
+  el(w,'query').value='https://youtu.be/'+ids[i]+'?t=12'
+  click(w,'go')
+  await until(()=>el(w,'lock'),'preview controls')
+  if(el(w,'cue').value!=='0:12')throw Error('link timestamp')
+  if(i===0){
+   w.document.querySelector('[data-media="accept"]')?.click()
+   await until(()=>w.eval('player?.getPlayerState?.()===1')||el(w,'enableAudio')?.hidden===false||el(w,'playStatus')?.textContent.includes('restricted'),'preview load',16000)
+   log('Preview · '+(el(w,'playStatus').textContent||'playing')+' at '+w.eval('player?.getCurrentTime?.()'))
+  }
+  click(w,'lock')
+  await until(()=>stateOf(w).submitted||stateOf(w).phase==='listen','submit')
+ }
+ await until(()=>stateOf(a).phase==='listen','listen')
+ const frame=el(a,'playerBox').querySelector('iframe')
+ for(let i=0;i<2;i++){
+  await until(()=>stateOf(a).index===i,'next')
+  await until(()=>Date.now()>stateOf(a).start+4000,'timer',16000)
+  log('Track '+(i+1)+' · '+(el(a,'playStatus')?.textContent||'playing')+' · time '+a.eval('player?.getCurrentTime?.()')+' · same frame '+(frame===el(a,'playerBox').querySelector('iframe')))
+  if(!i)click(a,'skip')
+ }
+ await exit()
+ log('Exited · remaining embeds '+a.document.querySelectorAll('#playerBox iframe').length)
+}
+document.querySelector('#youtube').onclick=e=>{e.target.disabled=true;realPlayer().catch(err=>log('FAIL '+err.message))}
 document.querySelector('#run').onclick=e=>{e.target.disabled=true;tests().catch(err=>log('FAIL '+err.message+' '+err.stack))}
 </script>

@@ -3,7 +3,7 @@ function find(){
  <form id="find" class="stack wide">${!info.spotify?'<p class="sub">Paste a YouTube link or search for a track.</p>':''}<select ${info.spotify?'':'hidden'} aria-label="Search provider" id="provider"><option>YouTube</option>${info.spotify?'<option>Spotify</option>':''}</select>
  <input id="query" required placeholder="Search or paste a track link" aria-label="Track or link">
  <div class="row center wrap"><button class="yellow" id="go">Search</button><a id="external" target="_blank" rel="noopener">Search on YouTube</a></div></form>
- <div class="stack wide" id="matches"></div>`
+ <div class="stack wide" id="matches" aria-live="polite"></div>`
  let q=$('query'),provider=$('provider'),out=$('matches')
  function link(){
  let v=encodeURIComponent(q.value||state.genre)
@@ -11,25 +11,47 @@ function find(){
  $('external').textContent='Search on '+provider.value
  $('go').textContent=/^https?:/i.test(q.value.trim())?'Preview':'Search'
  }
- link();q.oninput=provider.onchange=link
- async function preview(url){
- out.textContent='Checking track…'
- try{
- let t=await api('preview',{url})
- if(!out.isConnected)return
- displayPreview(t)
- }catch(e){out.textContent=e.message}
+ let seq=0,timer,previousQuery='',lastSent=0
+ function changed(){
+  link();seq++;clearTimeout(timer);previousQuery=''
+  if($('playerBox'))stopMedia()
+  out.textContent=''
  }
- $('find').onsubmit=async e=>{
- e.preventDefault()
- let v=q.value.trim()
- if(/^https?:/i.test(v))return preview(v)
- out.textContent='Searching…'
- try{
- let rows=await api('search',{q:v,provider:provider.value})
- out.innerHTML=rows.map((t,i)=>card(t,'<button class="small" data-i="'+i+'">Preview</button>')).join('')||'No matches. Try another search.'
- out.onclick=e=>{if(e.target.dataset.i)preview(rows[e.target.dataset.i].url)}
- }catch(e){out.textContent=e.message}
+ link();q.oninput=provider.onchange=changed
+ $('find').onsubmit=e=>{
+  e.preventDefault()
+  const v=q.value.trim(),direct=/^https?:/i.test(v)
+  if(!v)return
+  const key=provider.value+v
+  if(key===previousQuery)return
+  previousQuery=key
+  const id=++seq
+  stopMedia()
+  out.textContent=direct?'Checking track…':'Searching…'
+  clearTimeout(timer)
+  timer=setTimeout(async()=>{
+   if(id!==seq||!out.isConnected)return
+   lastSent=Date.now()
+   try{
+    const rows=await (direct?api('preview',{url:v}):api('search',{q:v,provider:provider.value}))
+    if(id!==seq||!out.isConnected)return
+    if(direct){previousQuery='';return displayPreview(rows)}
+    function results(){
+     stopMedia()
+     out.innerHTML=rows.map((t,i)=>card(t,'<div class="stack"><button class="small" data-preview="'+i+'">Preview</button><button class="small pink" data-submit="'+i+'">Submit track</button></div>')).join('')||'No playable matches. Try another title or paste a link.'
+     out.onclick=e=>{
+      const {preview,submit,back}=e.target.dataset
+      if(back)return results()
+      if(submit!=null)return act('submit',{url:rows[submit].url,start:0})
+      if(preview!=null){
+       displayPreview(rows[preview])
+       out.insertAdjacentHTML('afterbegin','<button class="small" data-back="1">Back to results</button>')
+      }
+     }
+    }
+    results()
+   }catch(e){if(id===seq&&out.isConnected){previousQuery='';out.textContent=e.message}}
+  },Math.max(direct?0:250,lastSent+1050-Date.now()))
  }
 }
 function vote(r){
@@ -105,7 +127,7 @@ function render(r){
  let {players:P,phase:f,s,tracks:T}=r,host=r.me===r.host,me=P.find(p=>p.id===r.me),lobby=f==='lobby',board=[...P].sort((a,b)=>b.score-a.score)
  $('copy').innerHTML=icon('copy')+r.code
  progress(r)
- $('round').textContent=lobby?'Waiting room / '+s.pool:'Round '+r.round+' / '+s.rounds+' / '+s.pool+'  ·  '+(f==='choose'?'Choosing…':f==='spin'?(s.pool==='VIBE'?'Vibe draw':'Genre draw'):r.genre)
+ $('round').textContent=lobby?'Waiting room / '+s.pool:'Round '+r.round+' / '+s.rounds+' / '+s.pool+'  ·  '+(f==='choose'?'Choosing…':f==='spin'||(f==='submit'&&$('rotor')&&Date.now()+offset<r.start+1600)?(s.pool==='VIBE'?'Vibe draw':'Genre draw'):r.genre)
  $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row"><span class="voiceFace" data-seat="${p.id}">${portrait(p)}</span><div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b>${!p.bot&&p.id!==r.me?'<button class="plain small flag" title="Mute, block or report" aria-label="Player actions" data-player="'+p.id+'">•••</button>':''}</div>`).join('')
  voice.sync(r)
  const chatType=r.quickOnly?'quick':'text'
@@ -116,8 +138,9 @@ function render(r){
  let chat=$('chat'),html=r.chat.map(x=>'<p class="row">'+portrait(x)+'<span><b>'+esc(x.name)+'</b> '+esc(x.message)+'</span></p>').join('')||'<p>Say hi to the room. Keep personal details private.</p>'
  if(chat.dataset.last!==html){chat.dataset.last=html;chat.innerHTML=html;chat.scrollTop=chat.scrollHeight}
  clock()
- let key=JSON.stringify([r.code,(lobby||f==='final'||f==='results')&&r.host,f,r.start,r.voted,r.submitted,lobby&&[P,s,r.host],['final','results'].includes(f)&&P.map(p=>[p.id,p.blocked])])
+ let key=JSON.stringify([r.code,r.index,(lobby||f==='final'||f==='results')&&r.host,f,r.start,r.voted,r.submitted,lobby&&[P,s,r.host],['final','results'].includes(f)&&P.map(p=>[p.id,p.blocked])])
  if(stamp===key){if(stageHost!==r.host){stageHost=r.host;adminControls(r,host)}return}
+ if(f!=='listen')stopMedia()
  stamp=key;stageHost=r.host;ballot=[];adminControls(r,host)
  let stage=$('stage')
  if(lobby){
@@ -133,9 +156,9 @@ function render(r){
  else if(f==='spin'){wheel(r)}
  else if(f==='submit'){
  if(r.submitted)stage.innerHTML='<h2>Track submitted!</h2>'+card(T[0])
- else {ping(880,.45);find()}
+ else land(r)
  }else if(f==='listen'){
- let t=T[r.index];stage.innerHTML='<h2>Track '+(r.index+1)+' of '+r.count+'</h2>'+card(t)+embed(t,true)
+ listeningTrack(r,T[r.index])
  }else if(f==='vote')vote(r)
  else if(f==='results'){
  let top=Math.max(...T.map(t=>t.points)),winners=T.filter(t=>t.points===top)

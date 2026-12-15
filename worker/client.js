@@ -75,7 +75,7 @@ async function list(){
 $('list').onclick=e=>{if(e.target.dataset.room)join(e.target.dataset.room)}
 $('filter').onchange=list
 on('refresh',async()=>{$('refresh').disabled=true;$('refresh').textContent='Checking…';await list();setTimeout(()=>{$('refresh').innerHTML=icon('refresh')+' Refresh';$('refresh').disabled=false},400)})
-function exitRoom(){clearTimeout(drawTimer);voice.leave();roomSocket?.disconnect();roomSocket=null;closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
+function exitRoom(){stopMedia();clearTimeout(drawTimer);voice.leave();roomSocket?.disconnect();roomSocket=null;closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
 async function act(action,data={}){
  if(busy&&['poll','create','join'].includes(action))return
  let seq=++previous
@@ -161,47 +161,80 @@ on('copy',()=>copy(state.code));on('invite',()=>copy(location.origin+'/?room='+s
 $('send').onsubmit=async e=>{e.preventDefault();if(await act('chat',{message:$('message').value}))$('message').value=''}
 function clock(){
  if(!state)return
+ if(state.phase==='listen'&&Date.now()+offset<state.start){$('timer').textContent='Loading…';return}
  let t=Math.max(0,state.end-Date.now()-offset)
  $('timer').textContent=state.end?Math.ceil(t/1000)+'s':state.phase==='final'?'Game over':state.s.public?'Public':'Private'
 }
 
 let drawTimer
+function sliceText(label){
+ const ctx=document.createElement('canvas').getContext('2d')
+ for(let size=17;size>=8;size--){
+  ctx.font='bold '+size+'px Arial'
+  const lines=['']
+  for(const word of label.split(' ')){
+   const i=lines.length-1,line=(lines[i]+' '+word).trim()
+   if(ctx.measureText(line).width>122&&lines[i])lines.push(word)
+   else lines[i]=line
+  }
+  if(lines.length*(size+1)>56||lines.some(line=>ctx.measureText(line).width>122))continue
+  return '<text transform="translate(0 -124) rotate(-90)" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="bold" fill="#151410" text-anchor="middle">'+lines.map((line,i)=>'<tspan x="0" y="'+((i-(lines.length-1)/2)*(size+1)+size*.34)+'">'+esc(line)+'</tspan>').join('')+'</text>'
+ }
+ return '<text y="-121" text-anchor="middle" textLength="82" lengthAdjust="spacingAndGlyphs">'+esc(label)+'</text>'
+}
 function wheel(r){
- const angle=2160-(r.slot||0)*30
- const vibe=r.s.pool==='VIBE'
- const facets=Array.from({length:12},(_,i)=>`<g transform="rotate(${i*30})">
- <path d="M0 0L-52 -193L0 -201L52 -193Z" stroke="#141411" stroke-width="3" fill="${colors[(i+(vibe?1:0))%6]}"/>
- <path d="M0 0L0 -201L52 -193Z" opacity=".13"/><path d="M-43 -162L0 -201L43 -162L0 -177Z" fill="#fff" opacity=".35"/>
- <path d="M-15 -186H15L0 -174Z"/><text y="-111" text-anchor="middle" font-family="Press,sans-serif" font-weight="900" font-size="40">?</text></g>`).join('')
- $('stage').innerHTML=`<span class="label">${vibe?'VIBE':'Genre'} / Round ${r.round}</span>
- <svg id="disc" role="img" aria-label="Mystery wheel spinning" viewBox="-215 -230 430 450">
+ if(!r.shortlist?.length){$('stage').textContent='Drawing…';return}
+ const facets=r.shortlist.map((label,i)=>'<g transform="rotate('+i*45+')"><path d="M0 0L-76 -184L0 -201L76 -184Z" stroke="#141411" stroke-width="3" fill="'+colors[i%6]+'"/><path d="M0 0L0 -201L76 -184Z" opacity=".11"/><path d="M-62 -172L0 -201L62 -172L0 -188Z" fill="#fff" opacity=".35"/>'+sliceText(label)+'</g>').join('')
+ $('stage').innerHTML=`<span class="label">${r.s.pool==='VIBE'?'VIBE':'Genre'} / Round ${r.round}</span>
+ <svg id="disc" role="img" aria-label="Spinning wheel" viewBox="-215 -230 430 450">
  <g id="rotor">${facets}</g><circle r="43" fill="#131310"/><g fill="none" stroke="#6f6d60"><circle r="39"/><circle r="34"/><circle r="29"/></g>
  <path d="M0 -23L21 -11V11L0 23L-21 11V-11Z" fill="#ff692c"/><circle r="5"/>
- <path d="M-22-222H22L0-177Z" stroke="#131310" stroke-width="5" fill="#eee8d7"/></svg>
- <b class="label">Spinning…</b>`
+ <path d="M-20-222H20L0-190Z" stroke="#131310" stroke-width="5" fill="#eee8d7"/></svg>
+ <b id="wheelStatus" class="label">Spinning…</b>`
  const rotor=$('rotor'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const duration=r.end-r.start
- if(!reduced){
- const anim=rotor.animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle+'deg)'}],{duration,easing:'cubic-bezier(.28,0,.14,1)',fill:'forwards'})
- let tick=-1
+ let tick=0
  function frame(){
- if(!rotor.isConnected||anim.playState==='finished')return
- const elapsed=Math.max(0,Date.now()+offset-r.start)
- if(Math.abs(anim.currentTime-elapsed)>70)anim.currentTime=Math.min(duration,elapsed)
- const v=Math.floor(anim.effect.getComputedTiming().progress*angle/30)
- if(v!==tick){tick=v;ping(310,.035)}
- requestAnimationFrame(frame)}
- frame()
+  if(!rotor.isConnected||state?.phase!=='spin')return
+  const t=Math.max(0,(Date.now()+offset-r.start)/1000)
+  const angle=t<1?180*t*t:360*(t-.5)
+  rotor.setAttribute('transform','rotate('+angle+')')
+  const v=Math.floor((angle+22.5)/45)
+  if(v!==tick){tick=v;ping(310,.035)}
+  requestAnimationFrame(frame)
  }
+ if(!reduced)frame()
  const checkDraw=()=>{
- if(!rotor.isConnected)return
+ if(!rotor.isConnected||state?.phase!=='spin')return
  const left=r.end-Date.now()-offset
  if(left<=0&&!busy)act('poll')
  drawTimer=setTimeout(checkDraw,Math.max(120,left))
  }
  clearTimeout(drawTimer);checkDraw()
 }
-
+function land(r){
+ const rotor=$('rotor'),slot=r.shortlist?.indexOf(r.genre)??-1
+ if(!rotor||slot<0){ping(880,.25);find();return}
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const target=360*8-slot*45,begin=360*6.5
+ let tick=-1
+ function settle(){
+  if(!rotor.isConnected||state?.phase!=='submit')return
+  const t=reduced?1:Math.min(1,Math.max(0,(Date.now()+offset-r.start)/1600))
+  const angle=begin+(target-begin)*(1-(1-t)**2)
+  rotor.setAttribute('transform','rotate('+angle+')')
+  const v=Math.floor((angle+22.5)/45)
+  if(!reduced&&v!==tick){tick=v;ping(310,.035)}
+  if(t<1){requestAnimationFrame(settle);return}
+  const winner=rotor.children[slot]
+  winner.firstElementChild.setAttribute('fill','#dfea48')
+  winner.firstElementChild.setAttribute('stroke-width','6')
+  for(const g of rotor.children)if(g!==winner)g.setAttribute('opacity','.53')
+  if(!reduced)winner.animate([{opacity:.45},{opacity:1}],{duration:420})
+  $('wheelStatus').textContent=r.genre;ping(880,.25)
+  drawTimer=setTimeout(()=>{if(rotor.isConnected&&state?.phase==='submit')find()},reduced?650:Math.max(400,r.start+2200-Date.now()-offset))
+ }
+ clearTimeout(drawTimer);settle()
+}
 function adminPanel(){
  const current=state?.players.filter(p=>p.bot).length||0
  dialog('Admin tools',`<form class="stack" id="practice">

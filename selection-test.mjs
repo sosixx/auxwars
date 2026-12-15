@@ -39,10 +39,10 @@ for(const pool of ['Classic','Underground','VIBE']){
   const second=await call(1,'poll')
   assert(!first.genre&&!second.genre&&!second.choices)
   if(method==='random'){
-   assert.equal(first.phase,'spin');assert(!first.choices)
+   assert.equal(first.phase,'spin');assert.deepEqual(first.shortlist,second.shortlist);assert.equal(new Set(first.shortlist).size,8);assert(!('slot' in first));assert(!first.choices)
    assert(!(await tick(6999))[0].genre)
    const all=await tick(1)
-   assert(all.every(v=>v.genre&&v.genre===all[0].genre))
+   assert(first.shortlist.includes(all[0].genre));assert(all.every(v=>v.genre&&v.genre===all[0].genre))
    continue
   }
   assert.equal(first.chooser,first.me)

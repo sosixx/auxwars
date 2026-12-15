@@ -11,7 +11,13 @@ function parseLink(s){
  }
  if(h==='youtu.be')id=p[1]
  if(h==='youtube.com')id=p[1]==='watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(p[1])?p[2]:null
- if(/^[\w-]{11}$/.test(id||''))return {provider:'YouTube',id,url:'https://www.youtube.com/watch?v='+id}
+ if(/^[\w-]{11}$/.test(id||'')){
+ const cue=u.searchParams.get('t')||u.searchParams.get('start')||u.hash.slice(1).replace(/^t=/,'')
+ const m=cue.match(/^(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?$/)
+ const offset=m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0
+ check(offset<=43200,'Choose a start within 12 hours.')
+ return {provider:'YouTube',id,offset,url:'https://www.youtube.com/watch?v='+id}
+ }
  throw Error('Use a single YouTube video or Spotify track.')
 }
 async function remote(url,options){
@@ -27,22 +33,74 @@ async function lookup(url){
  check(cleanTrack(m.title,m.author_name),'That track is flagged. Try a clean version.')
  return {...t,title:m.title.slice(0,200),artist:m.author_name||'',art:m.thumbnail_url||''}
 }
-let access,expires=0
+const searchCache=new Map(),pendingSearch=new Map()
+let spotifyToken,quotaUntil=0
+async function providerJSON(url,options,provider){
+ const res=await fetch(url,{...options,signal:AbortSignal.timeout(5000)}).catch(()=>null)
+ const data=await res?.json().catch(()=>null)
+ if(!res||res.status>=500)throw Error(provider+' is unavailable. Paste a track link or try later.')
+ if(!res.ok){
+  const reason=data?.error?.errors?.[0]?.reason||''
+  if(res.status===429||/quota|dailyLimit|rateLimit/i.test(reason)){
+   if(provider==='YouTube')quotaUntil=Date.now()+60000
+   throw Error(provider+' search limit reached. Paste a link or try later.')
+  }
+  if([400,401,403].includes(res.status))throw Error(provider+' refused search access. Ask the host to check API credentials and permissions, or paste a link.')
+  throw Error(provider+' could not search. Try a different title or paste a link.')
+ }
+ check(data,provider+' returned an unreadable response. Try again.')
+ return data
+}
+function durationSeconds(iso){
+ const m=iso?.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)
+ return m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0
+}
+async function youtubeResults(key,q){
+ check(Date.now()>=quotaUntil,'YouTube search limit reached. Paste a link or try later.')
+ const get=path=>providerJSON('https://www.googleapis.com/youtube/v3/'+path,{headers:{'X-Goog-Api-Key':key}},'YouTube')
+ const data=await get('search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&safeSearch=strict&maxResults=12&q='+encodeURIComponent(q))
+ check(Array.isArray(data.items),'YouTube returned an unexpected response. Paste a link.')
+ const ids=[...new Set(data.items.map(t=>t.id?.videoId).filter(id=>/^[\w-]{11}$/.test(id||'')))]
+ if(!ids.length)return []
+ const videos=await get('videos?part=snippet,status,contentDetails&id='+ids.join(','))
+ check(Array.isArray(videos.items),'Could not check playback. Try again.')
+ const byId=new Map(videos.items.map(v=>[v.id,v]))
+ return ids.flatMap(id=>{
+  const v=byId.get(id),s=v?.snippet,c=v?.contentDetails
+  if(!s?.title||!v.status?.embeddable||v.status.privacyStatus!=='public'||v.status.uploadStatus!=='processed'||c?.contentRating?.ytRating==='ytAgeRestricted'||['live','upcoming'].includes(s.liveBroadcastContent)||!cleanTrack(s.title,s.channelTitle))return []
+  return [{provider:'YouTube',id,title:s.title,artist:s.channelTitle,art:s.thumbnails?.medium?.url||s.thumbnails?.default?.url,duration:durationSeconds(c?.duration),url:'https://www.youtube.com/watch?v='+id}]
+ }).slice(0,8)
+}
+async function spotifyResults(env,q){
+ if(!spotifyToken||Date.now()>=spotifyToken.until){
+ const auth=await providerJSON('https://accounts.spotify.com/api/token',{method:'POST',headers:{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID+':'+env.SPOTIFY_CLIENT_SECRET),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'},'Spotify')
+ check(auth.access_token,'Spotify sign-in failed. Paste a link.')
+ spotifyToken={value:auth.access_token,until:Date.now()+Math.max(0,(auth.expires_in||3600)-60)*1000}
+ }
+ const data=await providerJSON('https://api.spotify.com/v1/search?type=track&limit=8&market=GB&q='+encodeURIComponent(q),{headers:{Authorization:'Bearer '+spotifyToken.value}},'Spotify')
+ check(Array.isArray(data.tracks?.items),'Spotify search unavailable. Paste a link.')
+ return data.tracks.items.filter(t=>t?.explicit===false&&t.is_playable!==false&&t.external_urls?.spotify&&cleanTrack(t.name,t.artists.map(a=>a.name).join(' '))).map(t=>({provider:'Spotify',id:t.id,title:t.name,artist:t.artists.map(a=>a.name).join(', '),art:t.album?.images?.[0]?.url,duration:Math.floor(t.duration_ms/1000),url:t.external_urls.spotify}))
+}
 async function search(env,b){
- let q=encodeURIComponent(String(b.q).trim().slice(0,100))
+ const q=String(b.q||'').trim().replace(/\s+/g,' ').slice(0,100)
  check(q,'Enter a search')
- if(b.provider==='Spotify'){
- check(env.SPOTIFY_CLIENT_ID&&env.SPOTIFY_CLIENT_SECRET,'Open Spotify below, then paste a track link here.')
- if(Date.now()>expires){
- let auth=await remote('https://accounts.spotify.com/api/token',{method:'POST',headers:{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID+':'+env.SPOTIFY_CLIENT_SECRET),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'})
- access=auth.access_token;expires=Date.now()+3000000
+ const spotify=b.provider==='Spotify',key=env.YOUTUBE_API_KEY?.trim()
+ if(spotify)check(env.SPOTIFY_CLIENT_ID&&env.SPOTIFY_CLIENT_SECRET,'Spotify search is not configured. Paste a track link.')
+ else check(key,'YouTube search is not configured. Use Search on YouTube and paste a link.')
+ const id=(spotify?'s:':'y:')+q.toLowerCase()
+ for(const [k,v] of searchCache)if(v.until<=Date.now())searchCache.delete(k)
+ if(searchCache.has(id))return searchCache.get(id).items
+ if(pendingSearch.has(id))return pendingSearch.get(id)
+ const task=spotify?spotifyResults(env,q):youtubeResults(key,q)
+ pendingSearch.set(id,task)
+ try{
+ const items=await task
+ if(!spotify){
+ if(searchCache.size>=150)searchCache.delete(searchCache.keys().next().value)
+ searchCache.set(id,{items,until:Date.now()+300000})
  }
- let data=await remote('https://api.spotify.com/v1/search?type=track&limit=8&market=GB&q='+q,{headers:{Authorization:'Bearer '+access}})
- return data.tracks.items.filter(t=>t&&t.explicit===false&&cleanTrack(t.name,t.artists.map(a=>a.name).join(' '))).map(t=>({title:t.name,artist:t.artists.map(a=>a.name).join(', '),art:t.album.images[0]?.url,url:t.external_urls.spotify}))
- }
- check(env.YOUTUBE_API_KEY,'Open YouTube below, then paste a video link here.')
- let data=await remote('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=8&q='+q+'&key='+encodeURIComponent(env.YOUTUBE_API_KEY))
- return data.items.filter(t=>cleanTrack(t.snippet.title,t.snippet.channelTitle)).map(t=>({title:t.snippet.title,artist:t.snippet.channelTitle,art:t.snippet.thumbnails.default.url,url:'https://www.youtube.com/watch?v='+t.id.videoId}))
+ return items
+ }finally{pendingSearch.delete(id)}
 }
 function configure(s){
  if(s?.listen===undefined)s={...s,listen:60}
@@ -90,8 +148,8 @@ function pickCategory(r,value){
 function randomDraw(r,n){
  let choices=available(r)
  if(!choices.length){choices=pools[r.s.pool];r.used=[]}
- r.genre=choices[random(choices.length)];r.used.push(r.genre)
- r.slot=random(12);r.chooser=null
+ r.shortlist=shuffle([...choices]).slice(0,8)
+ r.genre=null;r.chooser=null
  phase(r,'spin',n,7)
 }
 function spin(r,n){
@@ -100,7 +158,7 @@ function spin(r,n){
   r.recorded=false;r.match=crypto.randomUUID();r.players.forEach(x=>{x.wins=[];x.received=0})
   r.turns=r.players.filter(p=>!p.bot).map(p=>p.id)
  }
- r.round++;r.tracks=[];r.index=0;r.genre=null;r.players.forEach(p=>{p.vote=null;p.delta=0})
+ r.shortlist=null;r.round++;r.tracks=[];r.index=0;r.genre=null;r.players.forEach(p=>{p.vote=null;p.delta=0})
  if(!r.s.method||r.s.method==='random')return randomDraw(r,n)
  const online=r.players.filter(p=>!p.bot&&active(p,n))
  if(r.s.method==='host')r.chooser=r.host
@@ -175,13 +233,17 @@ function advance(r,n){
  botTurns(r,n)
  let due=r.end&&n>=r.end,at=due?r.end:n
  if(r.phase==='choose'&&(due||!r.players.some(p=>p.id===r.chooser&&active(p,n))))randomDraw(r,at)
- else if(r.phase==='spin'&&due)phase(r,'submit',at,r.s.search)
+ else if(r.phase==='spin'&&due){
+  // Choose only at the deadline. Older persisted rooms already have a draw.
+  if(r.shortlist){r.genre=r.shortlist[random(r.shortlist.length)];r.used.push(r.genre)}
+  phase(r,'submit',at,r.s.search)
+ }
  else if(r.phase==='submit'&&(due||r.players.every(p=>p.left||r.tracks.some(t=>t.by===p.id)))){
  shuffle(r.tracks)
- if(r.tracks.length)phase(r,'listen',at,r.s.listen)
+ if(r.tracks.length)phase(r,'listen',at+5000,r.s.listen)
  else finish(r,at)
  }else if(r.phase==='listen'&&due){
- if(++r.index<r.tracks.length)phase(r,'listen',at,r.s.listen)
+ if(++r.index<r.tracks.length)phase(r,'listen',at+5000,r.s.listen)
  else phase(r,'vote',at,40)
  }else if(r.phase==='vote'&&(due||r.players.every(p=>p.left||p.vote||!options(r,p).length)))finish(r,at)
  else if(r.phase==='results'&&due){
@@ -266,7 +328,7 @@ function update(r,b,n,track,who,blocked){
  advance(r,n)
  P=r.players
  let reveal=['results','final'].includes(r.phase)
- return {now:n,quickOnly:!!(r.quickOnly||r.s.public),voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='choose'?{chooser:r.chooser,...(p.id===r.chooser?{choices:available(r)}:{})}:r.phase==='spin'?{slot:r.slot??0}:{genre:r.genre}),
+ return {now:n,quickOnly:!!(r.quickOnly||r.s.public),voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='choose'?{chooser:r.chooser,...(p.id===r.chooser?{choices:available(r)}:{})}:r.phase==='spin'?{shortlist:r.shortlist}:{genre:r.genre,...(r.phase==='submit'&&n-r.start<2200&&r.shortlist?{shortlist:r.shortlist}:{})}),
  ballots:r.phase==='vote'?P.filter(x=>!x.left&&x.vote).length:0,index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)&&(!(r.quickOnly||r.s.public)||quickChat.includes(m.message))).map(({subject,pic,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
  duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:id===p.id?rest.pic:'',avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
  tracks:r.tracks.filter((t,i)=>reveal||r.phase==='vote'||r.phase==='listen'&&i<=r.index||t.by===p.id&&r.phase==='submit').map(({by,...t})=>({...t,mine:by===p.id,by:reveal?by:undefined}))}
@@ -281,6 +343,7 @@ async function api(b,env,who){
  check(/^[a-f0-9-]{36}$/.test(b.token),'Invalid player')
  let create=a==='create',code=create?Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[random(32)]).join(''):String(b.code).toUpperCase()
  let track
+ if(a==='search')await limit(db,who.subject+':search',15)
  if(a==='choose')await limit(db,who.subject+':choose',30)
  if(['create','join'].includes(a)){
  await limit(db,who.subject+':rooms',25)
@@ -299,10 +362,10 @@ async function api(b,env,who){
  check(p&&(!p.subject||p.subject===who.subject)&&r.phase==='submit'&&r.end>n,'Submissions closed')
  if(a==='search'?b.provider==='Spotify':parseLink(b.url).provider==='Spotify')check(env.SPOTIFY_GAME_APPROVED==='true','This game needs a compatible YouTube link.')
  if(a==='search'||a==='preview'){
- check(n-(p.query||0)>1000,'Wait a second between searches')
- p.query=n
+ check(n-(p[a+'At']||0)>=900,'Wait a second between searches')
+ p[a+'At']=n
  }else{track=await lookup(b.url)
- const start=b.start??0
+ const start=b.start??track.offset??0
  check(Number.isInteger(start)&&start>=0&&start<=43200&&(track.provider==='YouTube'||start===0),'Choose a valid start time up to 12 hours.')
  track.offset=start;continue}
  }

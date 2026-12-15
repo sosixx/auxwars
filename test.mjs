@@ -38,7 +38,7 @@ for(let i=0;i<3;i++){
  await call(1,'submit',{url},true)
  }
 }
-now+=45000
+now+=60000
 for(let i=0;i<3;i++){
  let v=await call(i,'poll')
  assert.equal(v.phase,'vote')
@@ -61,7 +61,7 @@ await call(1,'join')
 await call(0,'ready');await call(1,'ready');await call(0,'start')
 now+=8000
 for(let i=0;i<2;i++)await call(i,'submit',{url:'https://youtu.be/bbbbbbbbbb'+i})
-now+=30000
+now+=40000
 let v=await call(0,'poll')
 await call(0,'vote',{ids:[v.tracks.find(t=>!t.mine).key]})
 assert.equal((await call(1,'vote',{ids:[]})).players[1].score,1)
@@ -114,7 +114,7 @@ room=await call(0,'sample')
 now+=4000
 room=await call(0,'poll')
 assert.equal(room.count,2)
-now+=31000
+now+=41000
 room=await call(0,'vote',{ids:[]})
 now+=5000
 room=await call(0,'poll')
@@ -132,7 +132,7 @@ for(const phase of ['lobby','spin','submit','listen','vote','results']){
  if(phase!=='spin')now+=8000
  if(['listen','vote','results'].includes(phase)){
  for(let i=0;i<3;i++)await call(i,'submit',{url:'https://youtu.be/dddddddddd'+i})
- if(phase!=='listen')now+=180000
+ if(phase!=='listen')now+=195000
  if(phase==='results')now+=40000
  }
  }

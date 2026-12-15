@@ -60,7 +60,7 @@ for(const pool of ['Classic','Underground','VIBE']){
  assert(!('genre' in spinning)&&!('wheel' in spinning))
  now+=6999
  const late=await call(guest,'poll')
- assert.equal(spinning.slot,late.slot);assert.equal(spinning.end,late.end)
+ assert.deepEqual(spinning.shortlist,late.shortlist);assert(!("slot" in late));assert.equal(spinning.end,late.end)
  assert(!('genre' in late)&&!('wheel' in late))
  now++
  const draw=await call(guest,'poll')
@@ -76,7 +76,7 @@ for(const pool of ['Classic','Underground','VIBE']){
  assert.equal(same.start,state.start);assert.equal(same.end,state.end)
  assert.equal(state.end-state.start,60000)
  assert.equal(state.phase,'listen');assert.equal(state.index,i)
- now+=59999
+ assert.equal(state.start-now,5000);now+=64999
  assert.equal((await call(guest,'poll')).phase,'listen')
  now++
  state=await call(guest,'poll')

@@ -48,8 +48,8 @@ assert.equal(media.readTime('1:30'),90)
 assert.throws(()=>media.readTime('1:61'))
 let track={provider:'YouTube',offset:90,id:'aaaaaaaaaaa',url:'https://www.youtube.com/watch?v=aaaaaaaaaaa'}
 assert(!media.embed(track).includes('<iframe'))
-localStorage.mediaChoice='accept'
-assert(media.embed(track).includes('&start=90&end=150'))
+assert(!media.valid())
+assert(source('media.js').includes('new YT.Player'))
 localStorage.mediaChoice='reject'
 assert(!media.valid())
 console.log('Branding, navigation handler for all phases, consent, cue bounds and mode checks passed')

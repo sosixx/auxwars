@@ -32,7 +32,7 @@ Guests can play without account credentials. For public accounts, configure emai
 - **Email** — verify a sending domain with Resend and set RESEND_API_KEY and MAIL_FROM. Test verification and password reset.
 - **Google** — create a web OAuth client. Set its web origin to https://auxwars.io and redirect URI to `https://auxwars.io/api/auth/callback/google`. Save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
 - **Discord** — add `https://auxwars.io/api/auth/callback/discord` under OAuth2 redirects. Save DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET.
-- **Music** — add YOUTUBE_API_KEY for built-in search. Direct YouTube links work without a search key. Leave Spotify disabled unless the game has the required approval.
+- **Music** — add YOUTUBE_API_KEY for built-in search. See setup below. Direct YouTube links work without a search key. Leave Spotify disabled unless the game has the required approval.
 - **Public launch** — supply OPERATOR_NAME, OPERATOR_ADDRESS, CONTACT_EMAIL and MODERATOR_EMAILS, arrange report handling and review [UK-REVIEW.md](UK-REVIEW.md) before opening the domain.
 
 Click **Deploy** to apply pending changes. If needed, choose **Redeploy** under Deployments. Wait for a healthy deployment. The health check runs internally before DNS is connected.
@@ -62,3 +62,14 @@ VIBE, Classic and Underground use the existing rooms and outcomes schema. No man
 ## Selection and registration update
 
 No migration is needed. Selection state uses existing room storage. Keep VOICE_SCOPE=off, VOICE_REVIEWED=false and VOICE_ACCESS_SUBJECTS empty. Review UK-REVIEW.md before rollout. Existing media preferences need a fresh choice because the notice changed.
+
+## Music search setup
+
+1. In [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com), select the game project and enable YouTube Data API v3.
+2. In [Credentials](https://console.cloud.google.com/apis/credentials), create an API key. Restrict the API to YouTube Data API v3. Browser referrer restrictions will reject server requests. Only restrict by IP if the Railway service has a known static outbound IP.
+3. In Railway open production, auxwars, Variables, New Variable. Enter YOUTUBE_API_KEY and paste the key as the value. Deploy the changes. Never put the key in a build variable exposed to browsers, screenshots, support messages or Git.
+4. Start a private practice room on auxwars.io. During Pick, search for a known artist and song. Check the title, channel and duration. Accept optional media to test artwork and preview. Lock a track and listen. Missing credentials, permission errors and quota limits have separate messages. Check the Google Cloud quota page before increasing limits. A direct link remains available without a search key.
+
+Search runs through same-origin POST /api. The server uses [search.list](https://developers.google.com/youtube/v3/docs/search/list) and [videos.list](https://developers.google.com/youtube/v3/docs/videos/list). Successful YouTube results are cached in memory for five minutes, up to 150 queries per process. Matching simultaneous requests share one lookup. Each player can search up to 15 times per minute. No extra callback or CORS origin is required. Spotify remains separate and requires game approval, SPOTIFY_GAME_APPROVED=true, SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET.
+
+For isolated browser checks, run node browser-test.mjs and visit http://localhost:3872/test. The separate YouTube button contacts real embeds with two preset URLs and local metadata. It does not test Data API credentials. Autoplay depends on the browser. The shared five-second preparation period is bounded so a blocked or unavailable video cannot hold the room indefinitely. Late players seek to the room clock. Ads and regional restrictions can affect actual audio.
