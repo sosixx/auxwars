@@ -145,3 +145,60 @@ footer{column-gap:14px!important}
  #setup .grid select{padding-inline:6px 24px;background-position:right 6px center;font-size:.875rem}
  #steps{font-size:.625rem}
 }
+
+/* Game entry and round controls */
+.tagline{font-size:clamp(1rem,1.35vw,1.16rem);line-height:1.4;text-wrap:balance}
+.enter{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.enter button{font-size:clamp(1rem,1.55vw,1.35rem);gap:6px;padding:0 4px}
+.enter svg{width:19px;height:19px;flex:none}
+#browse{background:transparent;color:var(--bone);box-shadow:inset 0 0 0 2px var(--rule);clip-path:none}
+#browse:is(:hover,:focus-visible),#browse[aria-expanded=true]{color:var(--signal);box-shadow:inset 0 0 0 2px currentColor}
+#games{padding-bottom:24px}
+#games .section{flex-wrap:wrap}
+#games #list{margin-top:12px}
+#admin{font-size:1rem}
+.advanced[open]{display:grid;gap:12px}
+.advanced[open] summary{margin:0}
+#game[data-phase=lobby] .stage{min-height:310px}
+#roomNav>div{flex-wrap:wrap;gap:10px}
+#copy{font:italic 800 1.6rem Press,sans-serif;letter-spacing:.08em;color:var(--signal)}
+#copy svg{width:20px}
+#tools{justify-content:flex-end;border:none;padding:0}
+#tools button{background:transparent;color:var(--dust);padding:6px 4px}
+#tools button:is(:hover,:focus-visible){color:var(--signal);background:transparent}
+#game:not([data-phase=lobby]) .roundLine{position:sticky;top:0;background:var(--black);padding-block:8px;z-index:2}
+#game:not([data-phase=lobby]) #roomNav{justify-content:flex-end}
+#game:not([data-phase=lobby]) .room{margin-top:0}
+#game[data-phase=submit]:has(#rotor) #tools{display:none}
+#tools:empty{display:none}
+#start,#ready.yellow{max-width:340px}
+#game:not([data-phase=lobby]) #timer{font-size:1.35rem;white-space:nowrap}
+#round{overflow-wrap:anywhere}
+.searchLine{display:flex;gap:7px}
+#query{min-width:0;font-size:1.125rem;flex:1;padding:15px 12px}
+#find{gap:8px}
+#matches>.track{padding:12px 0;border-top:1px solid var(--rule)}
+#matches>.track .stack{gap:6px}
+#nowTrack{display:grid;width:100%;gap:12px}
+#playProgress{width:100%;height:8px;border:0;appearance:none;background:var(--rule);accent-color:var(--signal)}
+#playProgress::-webkit-progress-bar{background:var(--rule)}
+#playProgress::-webkit-progress-value{background:var(--signal)}
+#playProgress::-moz-progress-bar{background:var(--signal)}
+#stage .standings summary{cursor:pointer;font:var(--mono)}
+#stage .standings .track{padding:10px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:920px){.enter svg{display:none}}
+@media(max-width:660px){
+ .tagline{text-align:center}
+ #roomNav{gap:8px;flex-wrap:nowrap}
+ #roomNav button{font-size:.95rem}
+ #roomNav #copy{font-size:1.18rem}
+ #roomNav #invite{padding:8px}
+ #leave{white-space:nowrap}
+ .room{margin-top:16px}
+ .stage{gap:14px}
+ #query{font-size:1rem;padding:12px 8px}
+ #go{font-size:1.1rem;padding:10px}
+ #matches>.track .stack{grid-template-columns:1fr 1fr;width:100%}
+ #matches>.track .stack button{padding:10px 4px}
+}
+@media(max-width:380px){.enter button{font-size:.97rem}#copy svg{display:none}}

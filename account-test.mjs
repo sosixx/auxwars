@@ -67,7 +67,7 @@ for(const pool of ['Classic','Underground','VIBE']){
  assert(draw.genre&&draw.genre===(await call(user,'poll')).genre)
  now-=7000
  await guest('settings',{code,s},true)
- now+=7001
+ now+=9201
  await call(user,'submit',{url:'https://youtu.be/aaaaaaaaaaa',start:90})
  assert.equal((await call(guest,'poll')).tracks.length,0)
  let state=await call(guest,'submit',{url:'https://youtu.be/bbbbbbbbbbb',start:0})

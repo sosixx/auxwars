@@ -42,7 +42,14 @@ function howTo(){
 on('help',howTo)
 $('avatar').innerHTML=face(avatar);$('name').value=sessionStorage.nickname||''
 $('dice').innerHTML=icon('dice');on('dice',()=>{avatar=(avatar+1)%6;sessionStorage.avatar=avatar;$('avatar').innerHTML=face(avatar)})
-$('create').innerHTML=icon('plus')+' Create room';$('join').innerHTML=icon('join')+' Join room'
+$('create').innerHTML=icon('plus')+' Create Game';$('join').innerHTML=icon('join')+' Join Game'
+$('browse').innerHTML=icon('globe')+' Find Game'
+on('browse',()=>{
+ const games=$('games')
+ games.hidden=!games.hidden
+ $('browse').setAttribute('aria-expanded',String(!games.hidden))
+ if(!games.hidden){list();games.scrollIntoView({block:'nearest'})}
+})
 $('public').innerHTML=icon('globe')+' Public lobbies';$('refresh').innerHTML=icon('refresh')+' Refresh'
 let roomSocket
 function connectRoom(){
@@ -66,16 +73,19 @@ async function api(action,data={}){
  let v=await res.json().catch(()=>({error:'Couldn’t connect to the game. Try again.'}));if(v.error)throw Error(v.error);return v
 }
 async function list(){
- if(state)return
+ if(state||$('games').hidden)return
  try{
  let rows=(await api('list')).filter(r=>!$('filter').value||r.pool===$('filter').value)
- $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s room</b><p>${esc(r.pool)} · ${esc(methodNames[r.method]||'Random')}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No rooms here yet. Create one or join a friend with a code.</div>'
+ $('list').innerHTML=rows.map(r=>`<div class="box row between"><div class="grow"><b>${esc(r.name)}’s game</b><p>${esc(r.pool)} · ${esc(methodNames[r.method]||'Random')}</p></div>${r.count}/12<button class="small yellow" data-room="${r.code}">Join</button></div>`).join('')||'<div class="empty center">No rooms here yet. Create one or join a friend with a code.</div>'
  }catch{$('list').innerHTML='<div class="empty center">Lobby browser offline. Refresh to reconnect.</div>'}
 }
-$('list').onclick=e=>{if(e.target.dataset.room)join(e.target.dataset.room)}
+$('list').onclick=e=>{
+ const code=e.target.dataset.room
+ if(code)return $('name').value.trim().length>=2?enter('join',{code}):join(code)
+}
 $('filter').onchange=list
 on('refresh',async()=>{$('refresh').disabled=true;$('refresh').textContent='Checking…';await list();setTimeout(()=>{$('refresh').innerHTML=icon('refresh')+' Refresh';$('refresh').disabled=false},400)})
-function exitRoom(){stopMedia();clearTimeout(drawTimer);voice.leave();roomSocket?.disconnect();roomSocket=null;closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('game').hidden=true;$('stage').innerHTML='';list()}
+function exitRoom(){stopMedia();clearTimeout(drawTimer);voice.leave();roomSocket?.disconnect();roomSocket=null;closePanel();$('modal').close();$('chat').innerHTML='';$('chat').dataset.last='';$('message').value='';state=null;stamp='';sessionStorage.removeItem('room');history.replaceState(null,'','/');$('home').hidden=false;$('games').hidden=true;$('browse').setAttribute('aria-expanded','false');$('game').hidden=true;$('stage').innerHTML='';list()}
 async function act(action,data={}){
  if(busy&&['poll','create','join'].includes(action))return
  let seq=++previous
@@ -101,48 +111,48 @@ async function act(action,data={}){
 }
 function enter(action,data){
 
- let name=info.user?.name||($('nick')?.value??$('name').value).trim()
+ let name=info.user?.name||(($('modal').open?$('nick')?.value:null)??$('name').value).trim()
  if(!name){$('nick')?.focus();return toast('Pick a nickname first')}
  sessionStorage.nickname=name;$('name').value=name;return act(action,{...data,name,avatar})
 }
 const nick=()=>'<label>Nickname<input id="nick" required minlength="2" maxlength="20" placeholder="Your nickname" '+(info.user?'readonly ':'')+'value="'+esc($('name').value)+'"></label>'
 function join(code=''){
- dialog('Join room',`<form id="joinform" class="stack">${nick()}<label>Room code<input required id="code" maxlength="6" placeholder="ABC123" style="text-transform:uppercase" value="${esc(code)}"></label><button class="pink">Join room</button></form>`)
+ dialog(code?'Join game · '+esc(code):'Join game',`<form id="joinform" class="stack">${code||!$('name').value.trim()?nick():''}<label ${code?'hidden':''}>Room code<input required id="code" maxlength="6" placeholder="ABC123" style="text-transform:uppercase" value="${esc(code)}"></label><button class="yellow">Join Game</button></form>`)
  $('joinform').onsubmit=e=>{e.preventDefault();enter('join',{code:$('code').value.trim()})}
- if($('nick').value)$('code').focus()
+ if(!code&&(!$('nick')||$('nick').value))$('code').focus()
+ else if($('nick'))$('nick').focus()
 }
 on('join',()=>join())
 const methodNames={random:'Random',host:'Host Picks',turns:'Players Take Turns'}
 function settings(s=defaults){
  const field=(k,label,opts,unit='')=>`<label>${label}<select id="${k}">${opts.map(v=>`<option value="${v}" ${v===s[k]?'selected':''}>${v}${unit}</option>`).join('')}</select></label>`
- dialog(state?'Room settings':'Create room',`<form id="setup" class="stack">${state||$('name').value.trim().length>=2?'':nick()}
+ dialog(state?'Game settings':'Create game',`<form id="setup" class="stack">${state||$('name').value.trim().length>=2?'':nick()}
  <fieldset class="mode"><legend>Game mode</legend><div class="grid">
- <label><input type="radio" name="mode" value="regular" ${s.pool!=='VIBE'?'checked':''}><strong>Regular</strong><span>Match a music genre.</span></label>
- <label><input type="radio" name="mode" value="vibe" ${s.pool==='VIBE'?'checked':''}><strong>VIBE</strong><span>Match a mood. Any genre.</span></label></div></fieldset>
- <div class="grid pickSettings">
- ${field('pool','Genre pool',['Classic','Underground'])}
- <label>Selection<select id="method">${Object.entries(methodNames).map(([v,name])=>`<option value="${v}" ${s.method===v?'selected':''}>${name}</option>`).join('')}</select></label></div>
- <p class="sub" id="methodHint"></p>
+ <label><input type="radio" name="mode" value="regular" ${s.pool!=='VIBE'?'checked':''}><strong>Genre</strong><span>Pick the best track from a selected music genre.</span></label>
+ <label><input type="radio" name="mode" value="vibe" ${s.pool==='VIBE'?'checked':''}><strong>Vibe</strong><span>Pick the track that best matches a mood or situation.</span></label></div></fieldset>
+ <label>Category selection<select id="method"><option value="random">Random</option><option value="manual" ${s.method&&s.method!=='random'?'selected':''}>Manual</option></select></label>
  <div class="grid">${field('rounds','Rounds',[1,2,3,5,7,10])}<label>Visibility<select id="visibility"><option>Private</option><option ${s.public?'selected':''}>Public</option></select></label></div>
- <label id="voiceField">Voice chat<select id="voicePolicy">${[['listen','Listening Mute'],['always','Always Enabled'],['off','Disabled']].map(([v,label])=>`<option value="${v}" ${s.voice===v?'selected':''}>${label}</option>`).join('')}</select></label>
  <details class="advanced"><summary>Advanced settings</summary>
- <div class="grid">${field('search','Time to pick',[30,60,90,120,180],' sec')}${field('listen','Per track',[15,30,45,60,90],' sec')}</div>
+ ${field('pool','Genre pool',['Classic','Underground'])}
+ <label id="pickerField">Who picks?<select id="picker"><option value="host">Host Picks</option><option value="turns" ${s.method==='turns'?'selected':''}>Players Take Turns</option></select></label>
+ <label id="voiceField">Voice chat<select id="voicePolicy">${[['listen','Listening Mute'],['always','Always Enabled'],['off','Disabled']].map(([v,label])=>`<option value="${v}" ${s.voice===v?'selected':''}>${label}</option>`).join('')}</select></label>
+ ${field('listen','Per track',[15,30,45,60,90],' sec')}
  <label class="row"><input type="checkbox" id="ranked" ${s.ranked?'checked':''}> Ranked voting · 3+ players</label></details>
- <button class="yellow">${state?'Save & reset ready status':'Create room'}</button></form>`)
+ <button class="yellow">${state?'Save settings':'Create Game'}</button></form>`)
  const form=$('setup'),vibe=()=>form.elements.mode.value==='vibe'
  let regularTime=$('listen').value
  function modeChange(){
   $('voiceField').hidden=!['private','public'].includes(info.voiceScope)||info.voiceScope==='private'&&$('visibility').selectedIndex===1
   $('pool').parentElement.hidden=vibe()
-  $('method').parentElement.style.gridColumn=vibe()?'1/-1':'auto'
-  $('methodHint').textContent={random:'A mystery spin starts each round.',host:'The host gets 30 seconds to choose each round.',turns:'Take turns choosing. After 30 seconds the wheel takes over.'}[$('method').value]
+  $('pickerField').hidden=$('method').value!=='manual'
+  $('listen').parentElement.hidden=vibe()
   if(!$('listen').disabled)regularTime=$('listen').value
   $('listen').disabled=vibe();$('listen').value=vibe()?'60':regularTime
  }
  form.onchange=modeChange;modeChange()
  form.onsubmit=async e=>{
   e.preventDefault()
-  const options={method:$('method').value,voice:$('voicePolicy').value,pool:vibe()?'VIBE':$('pool').value,listen:+$('listen').value,search:+$('search').value,rounds:+$('rounds').value,public:$('visibility').selectedIndex===1,ranked:$('ranked').checked}
+  const options={method:$('method').value==='manual'?$('picker').value:'random',voice:$('voicePolicy').value,pool:vibe()?'VIBE':$('pool').value,listen:+$('listen').value,search:defaults.search,rounds:+$('rounds').value,public:$('visibility').selectedIndex===1,ranked:$('ranked').checked}
   if(state){if(await act('settings',{s:options}))$('modal').close()}else enter('create',{s:options})
  }
 }
@@ -162,6 +172,9 @@ $('send').onsubmit=async e=>{e.preventDefault();if(await act('chat',{message:$('
 function clock(){
  if(!state)return
  if(state.phase==='listen'&&Date.now()+offset<state.start){$('timer').textContent='Loading…';return}
+ if(state.phase==='submit'&&Date.now()+offset<state.start){$('timer').textContent='Draw';return}
+ const bar=$('playProgress')
+ if(bar&&state.phase==='listen')bar.value=Math.max(0,Date.now()+offset-state.start)
  let t=Math.max(0,state.end-Date.now()-offset)
  $('timer').textContent=state.end?Math.ceil(t/1000)+'s':state.phase==='final'?'Game over':state.s.public?'Public':'Private'
 }
@@ -213,13 +226,18 @@ function wheel(r){
 }
 function land(r){
  const rotor=$('rotor'),slot=r.shortlist?.indexOf(r.genre)??-1
- if(!rotor||slot<0){ping(880,.25);find();return}
+ if(!rotor||slot<0){
+  const delay=r.start-Date.now()-offset
+  if(delay>0){$('stage').innerHTML='<h2>'+esc(r.genre)+'</h2>';drawTimer=setTimeout(()=>{if(state?.phase==='submit'&&!state.submitted)find()},delay)}
+  else{ping(880,.25);find()}
+  return
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const target=360*8-slot*45,begin=360*6.5
  let tick=-1
  function settle(){
   if(!rotor.isConnected||state?.phase!=='submit')return
-  const t=reduced?1:Math.min(1,Math.max(0,(Date.now()+offset-r.start)/1600))
+  const t=reduced?1:Math.min(1,Math.max(0,(Date.now()+offset-r.start+2200)/1600))
   const angle=begin+(target-begin)*(1-(1-t)**2)
   rotor.setAttribute('transform','rotate('+angle+')')
   const v=Math.floor((angle+22.5)/45)
@@ -231,7 +249,7 @@ function land(r){
   for(const g of rotor.children)if(g!==winner)g.setAttribute('opacity','.53')
   if(!reduced)winner.animate([{opacity:.45},{opacity:1}],{duration:420})
   $('wheelStatus').textContent=r.genre;ping(880,.25)
-  drawTimer=setTimeout(()=>{if(rotor.isConnected&&state?.phase==='submit')find()},reduced?650:Math.max(400,r.start+2200-Date.now()-offset))
+  drawTimer=setTimeout(()=>{if(rotor.isConnected&&state?.phase==='submit')find()},Math.max(0,r.start-Date.now()-offset))
  }
  clearTimeout(drawTimer);settle()
 }
@@ -245,13 +263,13 @@ function adminPanel(){
  <option value="2" ${current!==1?'selected':''}>2 bots · DJ Echo & MC Orbit</option></select></label>
  <p>Practice bots pick from a sample playlist and vote randomly. Their picks may miss the theme.</p>
  <p class="sub">Only the host can use these tools in a private room. Skip a timer or try a sample track during the game.</p>
- ${state?'':'<p class="sub">1 round · 60s to pick · 60s per track</p>'}
+ ${state?'':'<p class="sub">1 round · 45s to pick · 60s per track</p>'}
  <button class="yellow">${state?'Apply & reset ready status':'Create practice room'}</button></form>`)
  if(!state&&!$('nick').value)$('nick').value='DJ Test'
  $('practice').onsubmit=async e=>{
  e.preventDefault()
  const bots=+$('bots').value
- if(!state)return enter('create',{bots,s:{...defaults,rounds:1,listen:60,search:60}})
+ if(!state)return enter('create',{bots,s:{...defaults,rounds:1,listen:60,search:defaults.search}})
  if(await act('bots',{bots}))$('modal').close()
  }
 }
@@ -261,13 +279,13 @@ function adminControls(r,host){
  tools.innerHTML=''
  if(r.s.public)return
  if(r.phase==='lobby'&&host){
- tools.innerHTML='<b>'+(practice?'Practice room':'Host controls')+'</b><button class="small" id="manage">Admin / Bots</button>'
+ tools.innerHTML='<button class="small plain" id="manage">Practice bots</button>'
  on('manage',adminPanel)
  }else if(practice){
- tools.innerHTML='<b>Practice room</b>'
+ if(r.phase==='results')return
  if(!host||!r.end)return
  if(r.phase==='submit'&&!r.submitted){
- tools.insertAdjacentHTML('beforeend','<button class="small yellow" id="sample">Use sample track</button>')
+ tools.insertAdjacentHTML('beforeend','<button class="small" id="sample">Use sample track</button>')
  on('sample',()=>act('sample'))
  }
  const label={choose:'Use random',spin:'Skip spin',submit:'End picks',listen:'Skip track',vote:'Close voting',results:'Continue'}

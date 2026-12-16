@@ -43,12 +43,12 @@ async function firstGame(){
  click(a,'gotIt')
  el(a,'name').value='First DJ';click(a,'create')
  if(el(a,'method').value!=='random'||a.document.querySelector('.advanced').open)throw Error('defaults')
- el(a,'method').value='host';el(a,'rounds').value='1'
+ el(a,'method').value='manual';el(a,'rounds').value='1'
  el(a,'setup').requestSubmit()
  await until(()=>el(a,'ready'),'create as guest')
  click(a,'manage');el(a,'bots').value='1';el(a,'practice').requestSubmit()
  await until(()=>stateOf(a).players.length===2,'practice bot')
- click(b,'join');el(b,'nick').value='Next DJ';el(b,'code').value=stateOf(a).code
+ el(b,'name').value='';click(b,'join');el(b,'nick').value='Next DJ';el(b,'code').value=stateOf(a).code
  el(b,'joinform').requestSubmit()
  await waitPhase('lobby')
  for(const w of [a,b])click(w,'ready')
@@ -60,6 +60,7 @@ async function firstGame(){
  if(!a.document.querySelector('[data-choice="Jazz"]'))throw Error('search')
  q.value='90s Jungle';q.dispatchEvent(new a.Event('input'));click(a,'confirmPick')
  await waitPhase('submit')
+ for(const w of [a,b])if(stateOf(w).end-stateOf(w).start!==45000||!el(w,'query'))throw Error('pick time')
  for(const [i,w] of [a,b].entries()){
   if(stateOf(w).genre!=='90s Jungle')throw Error('custom reveal')
   el(w,'query').value='https://youtu.be/aaaaaaaaaa'+i
@@ -71,16 +72,16 @@ async function firstGame(){
  await waitPhase('listen')
  for(let i=0;i<3;i++){
   await until(()=>stateOf(a).index===i,'listen '+i)
-  if(stateOf(a).end-stateOf(a).start!==60000)throw Error('listening duration')
+  if(!el(a,'playProgress')||stateOf(a).end-stateOf(a).start!==60000)throw Error('listening duration')
   click(a,'skip')
  }
  await waitPhase('vote')
  for(const w of [a,b]){
   w.document.querySelector('[data-v]').click()
-  click(w,'cast')
+  if(el(w,'cast'))throw Error('extra vote step')
  }
  await waitPhase('results')
- click(a,'skip')
+ click(a,'next')
  await waitPhase('final')
  await exit()
  log('First game · help, host search, custom theme, preview, submission, listening, voting and results passed')
@@ -97,6 +98,19 @@ async function tests(){
   w.eval('muted=true')
  }
  await firstGame()
+ el(a,'name').value='Host DJ'
+ click(a,'create')
+ el(a,'visibility').selectedIndex=1
+ el(a,'setup').requestSubmit()
+ await until(()=>stateOf(a)?.phase==='lobby','public room')
+ el(b,'name').value='Guest DJ'
+ click(b,'browse')
+ await until(()=>el(b,'list').querySelector('[data-room="'+stateOf(a).code+'"]'),'find game')
+ el(b,'list').querySelector('[data-room="'+stateOf(a).code+'"]').click()
+ await until(()=>stateOf(b)?.players.length===2,'join from browser')
+ if(stateOf(b).s.search!==45||stateOf(b).s.listen!==60)throw Error('public defaults')
+ await exit()
+ log('Find Game, direct public join and default timings passed')
  await setup('VIBE')
  for(const w of [a,b]){
   click(w,'voiceStatus');click(w,'joinVoice')
@@ -133,7 +147,7 @@ async function tests(){
  click(a,'mic');await until(()=>seat(b,id),'reconnected audio')
  log('Reconnect muted and restored audio passed')
  await spin('VIBE')
- await a.act('sample');await a.act('skip',{phase:'submit',start:stateOf(a).start})
+ await until(()=>el(a,'query'),'pick screen');await a.act('sample');await a.act('skip',{phase:'submit',start:stateOf(a).start})
  await until(()=>stateOf(b).phase==='listen'&&!seat(b,id)&&el(a,'voiceStatus').textContent==='Listening mute','listening silence')
  await a.act('voicePolicy',{policy:'always'})
  await until(()=>seat(b,id),'always enabled')

@@ -59,13 +59,13 @@ for(const pool of ['Classic','Underground','VIBE']){
   assert.equal((await call(2,'poll')).start,live.start)
   await call(0,'choose',choice,true)
   const turn=method==='host'?0:1
-  const next=(await tick(44000))[turn]
+  const next=(await tick(59000))[turn]
   assert.equal(next.round,2)
   assert.equal(next.me,next.chooser)
   assert(next.choices)
   await call(turn,'choose',{round:2,start:next.start,category:category.toUpperCase()},true)
   await call(turn,'choose',{round:2,start:next.start,category:next.choices[0]})
-  const third=await tick(44000)
+  const third=await tick(59000)
   assert(third[method==='host'?0:2].choices)
   assert.equal((await tick(30000))[0].phase,'spin')
   const [after]=await tick(7000)
@@ -85,7 +85,7 @@ await call(1,'chat',{message:'Send pics'},true)
 await call(1,'chat',{message:'Nice track!'})
 await call(1,'voicePolicy',{policy:'always'})
 assert.equal((await call(1,'poll')).voiceAvailable,false)
-now+=7000
+now+=9200
 globalThis.fetch=async()=>Response.json({title:'Demo (Explicit)'})
 await call(1,'submit',{round:1,url:'https://youtu.be/aaaaaaaaaaa'},true)
 await call(1,'settings',{s:{method:'invalid'}},true)
@@ -97,4 +97,41 @@ assert.equal((await call(3,'chat',{message:'Nice pick!'})).chat[0].message,'Nice
 await call(3,'settings',{s:{...settings,public:false}})
 now+=1000
 await call(3,'chat',{message:'Nice track!'},true)
+// Simulate a reconnect and a missed pick at the exact server deadline.
+globalThis.fetch=async url=>Response.json({title:'Record '+String(url).slice(-1),author_name:'Test'})
+const spin=await start('Classic','random')
+const [draw]=await tick(7000)
+assert.equal(draw.start,spin.end+2200)
+assert.equal(draw.s.search,45)
+assert.equal(draw.end-draw.start,45000)
+await call(0,'submit',{round:1,url:'https://youtu.be/aaaaaaaaaaa'},true)
+await tick(2200)
+await call(0,'submit',{round:1,url:'https://youtu.be/aaaaaaaaaaa'})
+await call(1,'submit',{round:1,url:'https://youtu.be/aaaaaaaaaab'})
+for(let i=0;i<5;i++){now+=8000;await call(0,'poll');await call(1,'poll')}
+now+=4999
+const returning=await call(2,'poll')
+assert.equal(returning.phase,'submit')
+assert.equal(returning.end-now,1)
+now++
+await call(2,'submit',{round:1,url:'https://youtu.be/aaaaaaaaaac'},true)
+const listening=await call(2,'poll')
+assert.equal(listening.phase,'listen')
+assert.equal(listening.end-listening.start,60000)
+assert.equal(listening.players.filter(p=>p.missed).length,1)
+assert(listening.players.find(p=>p.id===returning.me).missed)
+const ballots=await tick(130000)
+for(const [i,v] of ballots.entries()){
+ assert.equal(v.phase,'vote')
+ assert(!v.tracks.some(t=>'votes' in t))
+ await call(i,'vote',{round:1,ids:[v.tracks.find(t=>!t.mine).key]})
+}
+const result=await call(0,'poll')
+assert.equal(result.phase,'results')
+assert.equal(result.tracks.reduce((n,t)=>n+t.votes,0),3)
+const turn={round:1,start:result.start}
+await call(1,'next',turn,true)
+assert.equal((await call(0,'next',turn)).round,2)
+await call(0,'next',turn,true)
+console.log('45-second deadline, rejoin, missed pick, vote reveal and host advancement passed')
 DB.close()

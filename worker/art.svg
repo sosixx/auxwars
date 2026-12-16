@@ -6,15 +6,10 @@
  <pattern id="ply" width="247" height="44" patternUnits="userSpaceOnUse"><path d="M0 6Q80 1 118 9T244 9M14 18Q34 12 81 15T221 15M0 26Q40 18 73 27T170 30T244 27M30 35Q109 44 149 37T230 35M22 26Q42 21 59 26Q42 30 22 26Z" fill="none" stroke-width="1.6"/></pattern>
  <g id="bolt" stroke-width="1.6"><circle r="4.1" fill="#100e0a"/><circle cx="-0.5" cy="-1" r="3.2" fill="#cdc8ac"/><path d="M-2 1L2-3"/></g>
  <g id="carry"><path d="M0 0H68L74 6V88L68 94H0L-6 88V6Z" fill="#201e1a"/><rect x="3" y="9" width="62" height="76" rx="8" fill="#090907"/><path d="M7 69L11 81H58L62 65" fill="#454039" stroke-width="2"/><path d="M0 37Q35 34 68 37V54Q34 51 0 54Z" fill="#565049"/><path d="M4 39H60" stroke="#968d77" stroke-width="2"/><use href="#bolt" x="1" y="6"/><use href="#bolt" x="67" y="6"/><use href="#bolt" x="1" y="88"/><use href="#bolt" x="67" y="88"/></g>
- <path id="wire" d="M537 363C641 408 611 506 533 512C445 519 454 447 533 453C653 459 644 562 522 565C395 569 249 537 143 551C46 564 8 532 46 506"/>
  <clipPath id="mouth"><rect x="11" y="237" width="246" height="165"/></clipPath>
 </defs>
 <g stroke="none">__HALF__</g>
 <path d="M18 478L237 392L633 474L392 569Z" stroke="none" fill="#070705"/>
-<use href="#wire" stroke="#090806" fill="none" stroke-width="15"/><use href="#wire" stroke="#67645c" fill="none" stroke-width="3" transform="translate(0 -3)"/>
-<g transform="translate(46 506) rotate(-62)">
- <path d="M-4-7H20V8H-4Z" fill="#322f2a"/><path d="M15-11H60V12H15Z" fill="#ff5720"/><path d="M20-8V10M28-8V10M36-8V10"/><path d="M54-10H69V11H54ZM69-5H105L110-3V3L105 6H69Z" fill="#eee4c6"/><path d="M92-5V6M102-5V6"/>
-</g>
 <g transform="rotate(-5 330 290)">
 <path d="M107 84L282 9L550 54.5L375 129.5Z" fill="#ffcd78" stroke-width="8"/>
 <g transform="matrix(1 .17 -1 .43 282 9)">

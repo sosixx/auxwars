@@ -105,7 +105,7 @@ async function mountPlayer(){
  }catch(e){if(run===mediaRun)playNote('YouTube could not load. Use the link below.')}
 }
 function listeningTrack(r,t){
- const heading='<h2>Track '+(r.index+1)+' of '+r.count+'</h2>'+card(t)
+ const heading='<h2>Listen to everyone&#39;s picks.</h2><p class="sub">Track '+(r.index+1)+' of '+r.count+'</p>'+card(t)+'<progress id="playProgress" aria-label="Playback progress" max="'+(r.end-r.start)+'" value="0"></progress>'
  if(lastPlayer?.live&&playerReady&&t.provider==='YouTube'&&$('nowTrack')&&optIn()){
   $('nowTrack').innerHTML=heading
   player.stopVideo()
@@ -118,7 +118,7 @@ function mediaChoice(){
 }
 function displayPreview(t){
  const out=$('matches'),yt=t.provider==='YouTube'
- out.innerHTML=card(t)+(yt?`<div class="row"><label class="grow">Start (m:ss)<input id="cue" maxlength="6" value="${timecode(t.offset||0)}"></label><button id="testCue" class="small">Preview section</button></div><p id="range" class="sub"></p>`:'')+'<button class="pink" id="lock">Lock in track</button>'+embed(t)
+ out.innerHTML=card(t)+(yt?`<div class="row"><label class="grow">Start (m:ss)<input id="cue" maxlength="6" value="${timecode(t.offset||0)}"></label><button id="testCue" class="small">Preview section</button></div><p id="range" class="sub"></p>`:'')+'<button class="yellow" id="lock">Submit Track</button>'+embed(t)
  function section(){
  const start=yt?readTime($('cue').value.trim()):0
  if(yt)$('range').textContent=timecode(start)+' – '+timecode(start+state.s.listen)+' / '+state.s.listen+' seconds'

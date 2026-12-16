@@ -134,5 +134,5 @@ const pools={
 }
 const poolNames=Object.keys(pools)
 const quickChat=['Hello!','Ready!','One moment','Nice pick!','What a tune!','Good game!','One more round?','Thanks!']
-const defaults={public:false,pool:'Classic',method:'random',rounds:5,search:90,listen:60,ranked:false,voice:'listen'}
+const defaults={public:false,pool:'Classic',method:'random',rounds:5,search:45,listen:60,ranked:false,voice:'listen'}
 const policyVersion='2026-12-13.2'

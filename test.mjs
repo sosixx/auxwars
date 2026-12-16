@@ -28,7 +28,7 @@ await call(2,'chat',{message:'Hello!'})
 assert.equal((await call(1,'poll')).chat[0].message,'Hello!')
 for(let i=0;i<3;i++)await call(i,'ready')
 let spin=await call(0,'start');assert(!('genre' in spin)&&!('wheel' in spin))
-now+=7100
+now+=9200
 let firstDraw=(await call(1,'poll')).genre
 for(let i=0;i<3;i++){
  let url='https://youtu.be/aaaaaaaaaa'+i
@@ -49,7 +49,7 @@ for(let i=0;i<3;i++){
  await call(i,'vote',{ids},true)
  if(i===2)assert.equal(result.players.reduce((n,x)=>n+x.score,0),15)
 }
-now+=23000
+now+=24000
 let next=await call(1,'poll')
 assert(next.genre&&next.genre!==firstDraw)
 assert.equal(next.host,next.me)
@@ -59,7 +59,7 @@ code=(await call(0,'create',{s:{...s,public:false}})).code
 assert.equal((await call(0,'list')).length,0)
 await call(1,'join')
 await call(0,'ready');await call(1,'ready');await call(0,'start')
-now+=8000
+now+=9300
 for(let i=0;i<2;i++)await call(i,'submit',{url:'https://youtu.be/bbbbbbbbbb'+i})
 now+=40000
 let v=await call(0,'poll')
@@ -109,7 +109,7 @@ assert.equal(room.players.filter(p=>p.bot&&p.ready).length,2)
 room=await call(0,'bots',{bots:1})
 assert.equal(room.players.length,2)
 await call(0,'ready');room=await call(0,'start')
-now+=8000
+now+=9300
 room=await call(0,'sample')
 now+=4000
 room=await call(0,'poll')
@@ -129,7 +129,7 @@ for(const phase of ['lobby','spin','submit','listen','vote','results']){
  if(phase!=='lobby'){
  for(let i=0;i<3;i++)await call(i,'ready')
  await call(0,'start')
- if(phase!=='spin')now+=8000
+ if(phase!=='spin')now+=9300
  if(['listen','vote','results'].includes(phase)){
  for(let i=0;i<3;i++)await call(i,'submit',{url:'https://youtu.be/dddddddddd'+i})
  if(phase!=='listen')now+=195000

@@ -1,8 +1,9 @@
 function find(){
- $('stage').innerHTML=`<span class="label">${state.s.pool==='VIBE'?'Match the vibe · Any genre':'Find a track that fits the genre'}</span><h1 class="drawResult" aria-live="polite">${esc(state.genre)}</h1>
- <form id="find" class="stack wide">${!info.spotify?'<p class="sub">Paste a YouTube link or search for a track.</p>':''}<select ${info.spotify?'':'hidden'} aria-label="Search provider" id="provider"><option>YouTube</option>${info.spotify?'<option>Spotify</option>':''}</select>
- <input id="query" required placeholder="Search or paste a track link" aria-label="Track or link">
- <div class="row center wrap"><button class="yellow" id="go">Search</button><a id="external" target="_blank" rel="noopener">Search on YouTube</a></div></form>
+ progress(state)
+ $('stage').innerHTML=`<h1 class="drawResult" aria-live="polite">${esc(state.genre)}</h1><p>Find a track that best fits the category.</p>
+ <form id="find" class="stack wide"><select ${info.spotify?'':'hidden'} aria-label="Search provider" id="provider"><option>YouTube</option>${info.spotify?'<option>Spotify</option>':''}</select>
+ <div class="searchLine"><input id="query" required placeholder="Search or paste a track link" aria-label="Track or link">
+ <button class="yellow" id="go">Search</button></div><a id="external" hidden target="_blank" rel="noopener">Search on YouTube</a></form>
  <div class="stack wide" id="matches" aria-live="polite"></div>`
  let q=$('query'),provider=$('provider'),out=$('matches')
  function link(){
@@ -13,7 +14,7 @@ function find(){
  }
  let seq=0,timer,previousQuery='',lastSent=0
  function changed(){
-  link();seq++;clearTimeout(timer);previousQuery=''
+  link();$('external').hidden=true;seq++;clearTimeout(timer);previousQuery=''
   if($('playerBox'))stopMedia()
   out.textContent=''
  }
@@ -36,9 +37,10 @@ function find(){
     const rows=await (direct?api('preview',{url:v}):api('search',{q:v,provider:provider.value}))
     if(id!==seq||!out.isConnected)return
     if(direct){previousQuery='';return displayPreview(rows)}
+    $('external').hidden=!!rows.length
     function results(){
      stopMedia()
-     out.innerHTML=rows.map((t,i)=>card(t,'<div class="stack"><button class="small" data-preview="'+i+'">Preview</button><button class="small pink" data-submit="'+i+'">Submit track</button></div>')).join('')||'No playable matches. Try another title or paste a link.'
+     out.innerHTML=rows.map((t,i)=>card(t,'<div class="stack"><button class="small" data-preview="'+i+'">Preview</button><button class="small yellow" data-submit="'+i+'">Submit Track</button></div>')).join('')||'No playable matches. Try another title or paste a link.'
      out.onclick=e=>{
       const {preview,submit,back}=e.target.dataset
       if(back)return results()
@@ -50,23 +52,27 @@ function find(){
      }
     }
     results()
-   }catch(e){if(id===seq&&out.isConnected){previousQuery='';out.textContent=e.message}}
+   }catch(e){if(id===seq&&out.isConnected){previousQuery='';$('external').hidden=false;out.textContent=e.message}}
   },Math.max(direct?0:250,lastSent+1050-Date.now()))
  }
 }
 function vote(r){
  let duo=r.duo,ranked=!duo&&r.s.ranked,o=r.tracks.filter(t=>!t.mine),max=Math.min(o.length,ranked?3:1)
- $('stage').innerHTML=r.voted?'<h2>Waiting for the room…</h2>':!o.length?'<h2>No eligible tracks</h2><p>Waiting for the room…</p>':`<h2>${duo?'Play it again?':ranked?'Rank your top '+max:'Vote for your favourite'}</h2>
- ${r.s.pool==='VIBE'?'<p>Which track best captures “'+esc(r.genre)+'”?</p>':''}<p>${duo?'An encore awards your partner one point.':ranked?'Select in order for 3, 2, then 1 point. Tap again to remove.':'One vote, one point.'}</p>
- ${r.tracks.map(t=>card(t,t.mine?'<b>Your pick</b>':duo?'':`<button class="small ${ballot.includes(t.key)?'pink':''}" data-v="${t.key}">${ballot.includes(t.key)?'#'+(ballot.indexOf(t.key)+1):'Pick'}</button>`)).join('')}
- <div class="row wrap center">${duo?'<button id="pass">Pass</button>':''}<button class="yellow" id="cast" ${!duo&&ballot.length!==max?'disabled':''}>${duo?'Encore +1':'Lock vote'}</button></div>`
- if(!$('cast'))return
+ if(r.voted||!o.length){
+  $('stage').innerHTML=r.voted?'<h2>Vote registered</h2>':'<h2>No other tracks to judge</h2>'
+  return
+ }
+ $('stage').innerHTML=`<h2>Which track fits the category best?</h2>
+ ${duo?'<p>Give your partner a point or pass.</p>':ranked?'<p>Rank up to '+max+' tracks in order.</p>':''}
+ ${o.map(t=>card(t,duo?'':ranked?'<button class="small" data-v="'+t.key+'">'+(ballot.includes(t.key)?'#'+(ballot.indexOf(t.key)+1):'Rank')+'</button>':'<button class="small yellow" data-v="'+t.key+'">Vote</button>')).join('')}
+ ${duo?'<div class="row center"><button id="pass">Pass</button><button class="yellow" id="cast">Encore +1</button></div>':ranked?'<button class="yellow" id="cast" '+(ballot.length!==max?'disabled':'')+'>Submit ranking</button>':''}`
  for(let el of document.querySelectorAll('[data-v]'))el.onclick=()=>{
  let id=el.dataset.v
+ if(!ranked)return act('vote',{ids:[id]})
  ballot=ballot.includes(id)?ballot.filter(x=>x!==id):[...ballot.slice(0,max-1),id]
  vote(r)
  }
- on('cast',()=>act('vote',{ids:duo?[o[0].key]:ballot}))
+ if($('cast'))on('cast',()=>act('vote',{ids:duo?[o[0].key]:ballot}))
  if(duo)on('pass',()=>act('vote',{ids:[]}))
 }
 function categoryPicker(r){
@@ -99,7 +105,7 @@ function categoryPicker(r){
  }
 }
 function progress(r){
- const steps=$('steps'),hint=$('nextStep'),f=r.phase
+ const steps=$('steps'),hint=$('nextStep'),f=r.phase==='submit'&&Date.now()+offset<r.start?'spin':r.phase
  steps.hidden=hint.hidden=f==='lobby'
  if(steps.hidden)return
  const type=r.s.pool==='VIBE'?'Vibe':'Genre'
@@ -111,24 +117,23 @@ function progress(r){
  }
  const n=r.players.length
  const text={
-  choose:r.choices?'Pick a '+type.toLowerCase()+' for everyone.':'Get ready to pick your track.',
-  spin:'When the wheel stops, pick a track.',
-  submit:(r.submitted?'Waiting for everyone to submit.':'Pick a track.')+' '+r.count+' of '+n+' in. Listen next.',
-  listen:'Listen to each track. '+(r.index+1===r.count?'Voting is next.':'Everyone hears the same order.'),
-  vote:(r.voted?'Vote registered. ':'Vote for your favourite. ')+r.ballots+' of '+n+' voted. Results next.',
-  results:r.round===r.s.rounds?'Final scores next.':'Get ready for the next round.',
-  final:'Game over. The host can start another game.'
- }[f]
+  submit:r.submitted?'Waiting for the other picks…':'',
+  vote:r.ballots+' of '+n+' voted',
+  results:r.round===r.s.rounds?'Final scores next':'Next round starts automatically'
+ }[f]||''
+ hint.hidden=!text
  if(hint.textContent!==text)hint.textContent=text
 }
 let stageHost
 function render(r){
  $('game').hidden=false;$('home').hidden=true
  let {players:P,phase:f,s,tracks:T}=r,host=r.me===r.host,me=P.find(p=>p.id===r.me),lobby=f==='lobby',board=[...P].sort((a,b)=>b.score-a.score)
+ $('roomNav').firstElementChild.hidden=!lobby
  $('copy').innerHTML=icon('copy')+r.code
+ $('game').dataset.phase=f
  progress(r)
- $('round').textContent=lobby?'Waiting room / '+s.pool:'Round '+r.round+' / '+s.rounds+' / '+s.pool+'  ·  '+(f==='choose'?'Choosing…':f==='spin'||(f==='submit'&&$('rotor')&&Date.now()+offset<r.start+1600)?(s.pool==='VIBE'?'Vibe draw':'Genre draw'):r.genre)
- $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row"><span class="voiceFace" data-seat="${p.id}">${portrait(p)}</span><div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b>${!p.bot&&p.id!==r.me?'<button class="plain small flag" title="Mute, block or report" aria-label="Player actions" data-player="'+p.id+'">•••</button>':''}</div>`).join('')
+ $('round').textContent=lobby?'Lobby':('Round '+r.round+' / '+s.rounds+(['listen','vote','results'].includes(f)?' · '+r.genre:''))
+ $('players').innerHTML='<h3>'+(lobby?'Players '+P.length+'/12':'Leaderboard')+'</h3>'+board.map(p=>`<div class="row"><span class="voiceFace" data-seat="${p.id}">${portrait(p)}</span><div class="grow" style="overflow-wrap:anywhere"><b>${esc(p.name)}</b>${p.bot?' · BOT':p.id===r.me?' (you)':''}<p class="sub">${p.id===r.host?'Host ':''}${!p.online?'Offline':p.missed&&f!=='final'?'Missed round':''}</p></div><b>${lobby?p.ready?'✓ Ready':'Waiting':p.score+' pts'}</b>${!p.bot&&p.id!==r.me?'<button class="plain small flag" title="Mute, block or report" aria-label="Player actions" data-player="'+p.id+'">•••</button>':''}</div>`).join('')
  voice.sync(r)
  const chatType=r.quickOnly?'quick':'text'
  if($('send').dataset.kind!==chatType){
@@ -144,13 +149,15 @@ function render(r){
  stamp=key;stageHost=r.host;ballot=[];adminControls(r,host)
  let stage=$('stage')
  if(lobby){
- stage.innerHTML=`<span class="label">Room code</span><h1>${r.code}</h1><button class="pink small" id="share">${icon('copy')} Copy invite link</button>
- <div class="strip stack wide"><h3>${esc(s.pool)} · ${methodNames[s.method]||'Random'}</h3>${s.pool==='VIBE'?'<p>Pick any track that captures the mood. Vote for the closest match.</p>':''}
- <p>${s.rounds} round${s.rounds>1?'s':''} · ${s.search}s to pick · ${s.listen}s per track</p>
- <p class="sub">${P.length<=2?'Duos judge each other with an encore point or a pass. By readying up, you agree to this rule. ':''}${P.length!==2?'For 3+ players, '+(s.ranked?'rank up to three tracks.':'vote for one track.'):''}</p></div>
- <div class="row wrap center">${host?'<button id="settings">Settings</button>':''}<button id="ready" class="yellow">${me.ready?'Unready':'Ready up'}</button></div>
- ${host?'<button id="start" class="purple wide" '+(P.length<2||!P.every(p=>p.online&&p.ready)?'disabled':'')+'>Start battle</button>':''}<p class="sub">${P.length<2?'Invite at least one more player.':host?'Everyone must be ready to start.':'The host starts the game.'}</p>`
- on('share',()=>copy(location.origin+'/?room='+state.code));on('ready',()=>act('ready'))
+ const canStart=P.length>=2&&P.every(p=>p.online&&p.ready)
+ stage.innerHTML=`<h2>${s.pool==='VIBE'?'Vibe':'Genre · '+esc(s.pool)}</h2>
+ <p>${methodNames[s.method]||'Random'} · ${s.rounds} round${s.rounds>1?'s':''}</p>
+ ${P.length===1?'<p>Invite a friend to start.</p>':P.length===2?'<p>Duos give each other an encore point or pass.</p>':''}
+ ${host?'<button id="start" class="yellow wide" '+(canStart?'':'disabled hidden')+'>Start Game</button>':''}
+ <button id="ready" class="${me.ready?'plain small':'yellow wide'}">${me.ready?'Unready':'Ready up'}</button>
+ ${me.ready&&P.length>1&&!(host&&canStart)?'<p>Waiting for '+(canStart?'the host':'players')+'…</p>':''}
+ ${host?'<button id="settings" class="plain small">Settings</button>':''}`
+ on('ready',()=>act('ready'))
  if(host){on('settings',()=>settings(s));on('start',()=>act('start'))}
  }else if(f==='choose'){categoryPicker(r)}
  else if(f==='spin'){wheel(r)}
@@ -162,10 +169,19 @@ function render(r){
  }else if(f==='vote')vote(r)
  else if(f==='results'){
  let top=Math.max(...T.map(t=>t.points)),winners=T.filter(t=>t.points===top)
- stage.innerHTML='<h2>'+(top>0?winners.length>1?'Shared win!':'Round winner!':'No points this round')+'</h2>'+[...T].sort((a,b)=>b.points-a.points).map(t=>'<div class="stack wide strip '+(t.points===top&&top?'yellow':'')+'">'+card(t)+'<div class="row center">'+portrait(P.find(p=>p.id===t.by))+'<b>'+esc(P.find(p=>p.id===t.by)?.name||'Former player')+' · +'+t.points+'</b></div></div>').join('')
+ const ranked=s.ranked&&!r.duo
+ const best=top>0?winners:T
+ stage.innerHTML='<h2>'+(top>0?winners.length>1?'Tied winners':'Round winner':T.length?'No votes':'No tracks submitted')+'</h2>'+
+ best.map(t=>{
+  const p=P.find(p=>p.id===t.by)
+  return '<div class="stack wide strip">'+card(t)+'<div class="row center wrap">'+portrait(p)+'<b>'+esc(p?.name||'Former player')+'</b> · '+(t.votes||0)+' vote'+(t.votes===1?'':'s')+(ranked?' · '+t.points+' pts':'')+'</div>'
+ }).join('')+
+ (host?'<button class="yellow" id="next">'+(r.round===s.rounds?'Final scores':'Next Round')+'</button>':'')+
+ (T.length>best.length?'<details class="wide standings"><summary>Other picks</summary>'+T.filter(t=>!best.includes(t)).map(t=>card(t,'<span>'+esc(P.find(p=>p.id===t.by)?.name||'Former player')+' · '+t.votes+' votes</span>')).join('')+'</details>':'')
+ if(host)on('next',()=>act('next',{start:r.start}))
  }else{
  let W=board.filter(p=>p.score===board[0].score)
- stage.innerHTML='<h1>♛</h1><h2>'+(W.length>1?'Joint champions':'Champion')+'</h2><h1 style="overflow-wrap:anywhere;max-width:100%">'+W.map(p=>portrait(p)+' '+esc(p.name)).join(' & ')+'</h1><b>'+W[0].score+' points</b>'+(host?'<button id="reset" class="yellow">Play again</button>':'Waiting for the host to restart.')
+ stage.innerHTML='<h2>'+(W.length>1?'Joint champions':'Champion')+'</h2><h1 style="overflow-wrap:anywhere;max-width:100%">'+W.map(p=>portrait(p)+' '+esc(p.name)).join(' & ')+'</h1><b>'+W[0].score+' points</b>'+(host?'<button id="reset" class="yellow">Play again</button>':'Waiting for the host to restart.')
  if(host)on('reset',()=>act('reset'))
  }
  clock()

@@ -18,21 +18,21 @@
 <h1 class="mark"><button class="plain logo" aria-label="AUX WARS main menu" data-home>__MARK__</button></h1>
 <button class="art plain logo" data-home aria-label="Hog Scoop · Main menu">__ART__</button>
 <section class="play stack" aria-label="Enter game">
-<div class="row between meta"><label for="name">Player name</label><span>2–12 players</span></div>
+<p class="tagline">Pick a track. Battle your friends. Vote for the winner.</p>
 <div class="row name"><span id="avatar"></span><input autocomplete="nickname" id="name" maxlength="20" placeholder="Enter your nickname" aria-label="Your nickname"><button class="plain" id="dice" title="Change avatar" aria-label="Change avatar"></button></div>
-<div class="grid enter"><button class="yellow" id="create"></button><button class="pink" id="join"></button></div>
+<div class="grid enter"><button class="yellow" id="create"></button><button class="pink" id="join"></button><button id="browse" aria-controls="games" aria-expanded="false"></button></div>
 <button id="admin" title="Admin tools" class="plain small"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7H21V20H3ZM12 7V3M10 3H14M0 11V16M24 11V16M8 11V14M16 11V14M8 17H16"/></svg>Practice with bots</button>
 </section>
 </div>
-<section aria-labelledby="public" class="browser">
+<section aria-labelledby="public" class="browser" id="games" hidden>
 <div class="row between section"><h2 class="row" id="public"></h2><i aria-hidden="true"></i><select aria-label="Filter by mode" id="filter"><option value="">All modes</option><option>Classic</option><option>Underground</option><option>VIBE</option></select><button class="plain small" id="refresh"></button></div>
 <div class="stack" id="list" aria-live="polite"></div>
 </section>
 </div>
 <section id="panel" hidden></section><div id="game" hidden>
-<div class="row between wrap"><div class="row"><button class="small yellow" title="Copy room code" id="copy"></button><button class="small" title="Copy a link to this room" id="invite">Invite</button></div><button class="plain small" id="leave">Leave room</button></div>
-<div class="room"><div class="stack"><div class="row between"><b id="round"></b><b class="tape" id="timer"></b></div><ol aria-label="Round progress" id="steps" hidden></ol><p id="nextStep" class="sub" role="status" hidden></p><div id="tools" class="row wrap between"></div><section class="stage stack box" id="stage"></section></div>
-<div class="stack"><div id="voice" hidden></div><section id="players" class="box stack"></section><section class="box stack"><h3>Room chat</h3><div class="chat" id="chat"></div><form class="row" id="send"><input id="message" maxlength="240" placeholder="Say something…" required aria-label="Chat message"><button class="small yellow">Send</button></form></section></div>
+<div class="row between wrap" id="roomNav"><div class="row"><button class="small plain" title="Copy room code" id="copy"></button><button class="small" id="invite">Copy invite link</button></div><button class="plain small" id="leave">Leave game</button></div>
+<div class="room"><div class="stack"><div class="row between roundLine"><b id="round"></b><b class="tape" id="timer"></b></div><ol aria-label="Round progress" id="steps" hidden></ol><p id="nextStep" class="sub" role="status" hidden></p><section class="stage stack box" id="stage"></section><div id="tools" class="row wrap between"></div></div>
+<div class="stack"><div id="voice" hidden></div><section id="players" class="box stack"></section><section class="box stack"><h3>Chat</h3><div class="chat" id="chat"></div><form class="row" id="send"><input id="message" maxlength="240" placeholder="Say something…" required aria-label="Chat message"><button class="small">Send</button></form></section></div>
 </div></div><footer class="row wrap"><button class="plain small" data-page="legal">Legal</button><button class="plain small" data-page="privacy">Privacy settings</button><button class="plain small" data-page="reports">Reports &amp; complaints</button></footer></main>
 <dialog id="modal"></dialog><div hidden role="status" id="toast"></div>
 <script>__SCRIPT__</script></body></html>

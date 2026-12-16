@@ -104,10 +104,10 @@ async function search(env,b){
 }
 function configure(s){
  if(s?.listen===undefined)s={...s,listen:60}
- check(s&&poolNames.includes(s.pool)&&[1,2,3,5,7,10].includes(s.rounds)&&[30,60,90,120,180].includes(s.search)&&[15,30,45,60,90].includes(s.listen), 'Select a game mode and valid timers.')
+ check(s&&poolNames.includes(s.pool)&&[1,2,3,5,7,10].includes(s.rounds)&&[15,30,45,60,90].includes(s.listen), 'Select a game mode and valid timers.')
  check(['always','listen','off'].includes(s.voice??'listen'),'Invalid voice setting')
  check(['random','host','turns'].includes(s.method??'random'),'Choose how to get a genre or vibe.')
- return {pool:s.pool,method:s.method??'random',voice:s.voice??'listen',rounds:s.rounds,listen:s.pool==='VIBE'?60:s.listen,search:s.search,public:!!s.public,ranked:!!s.ranked}
+ return {pool:s.pool,method:s.method??'random',voice:s.voice??'listen',rounds:s.rounds,listen:s.pool==='VIBE'?60:s.listen,search:defaults.search,public:!!s.public,ranked:!!s.ranked}
 }
 const active=(p,n)=>!p.left&&n-p.seen<22000
 function phase(r,name,n,duration=0){r.phase=name;r.start=n;r.end=duration?n+duration*1000:0}
@@ -175,9 +175,10 @@ function spin(r,n){
 }
 function options(r,p){return r.tracks.filter(t=>t.by!==p.id)}
 function finish(r,n){
- for(let t of r.tracks)t.points=0
+ for(let t of r.tracks){t.points=0;t.votes=0}
  for(let p of r.players)for(let [i,id] of (p.vote||[]).entries()){
  let t=r.tracks.find(t=>t.key===id)
+ t.votes++
  t.points+=r.s.ranked&&r.players.length>2?3-i:1
  }
  for(let p of r.players){
@@ -236,7 +237,7 @@ function advance(r,n){
  else if(r.phase==='spin'&&due){
   // Choose only at the deadline. Older persisted rooms already have a draw.
   if(r.shortlist){r.genre=r.shortlist[random(r.shortlist.length)];r.used.push(r.genre)}
-  phase(r,'submit',at,r.s.search)
+  phase(r,'submit',at+(r.fastDraw?0:2200),r.s.search);delete r.fastDraw
  }
  else if(r.phase==='submit'&&(due||r.players.every(p=>p.left||r.tracks.some(t=>t.by===p.id)))){
  shuffle(r.tracks)
@@ -282,6 +283,10 @@ function update(r,b,n,track,who,blocked){
  samplePick(r,p)
  }else if(a==='skip'){
  check(host&&practice&&r.end&&r.start===b.start&&r.phase===b.phase,'This stage has already changed.')
+ if(r.phase==='spin')r.fastDraw=true
+ r.end=n
+ }else if(a==='next'){
+ check(host&&r.phase==='results'&&b.round===r.round&&b.start===r.start,'This round has already ended.')
  r.end=n
  }else if(a==='leave'){
  depart(r,p,n);P=r.players
@@ -328,9 +333,9 @@ function update(r,b,n,track,who,blocked){
  advance(r,n)
  P=r.players
  let reveal=['results','final'].includes(r.phase)
- return {now:n,quickOnly:!!(r.quickOnly||r.s.public),voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='choose'?{chooser:r.chooser,...(p.id===r.chooser?{choices:available(r)}:{})}:r.phase==='spin'?{shortlist:r.shortlist}:{genre:r.genre,...(r.phase==='submit'&&n-r.start<2200&&r.shortlist?{shortlist:r.shortlist}:{})}),
+ return {now:n,quickOnly:!!(r.quickOnly||r.s.public),voiceRestricted:!!p.voiceRestricted,me:p.id,code:r.code,host:r.host,s:r.s,round:r.round,phase:r.phase,start:r.start,end:r.end,...(r.phase==='choose'?{chooser:r.chooser,...(p.id===r.chooser?{choices:available(r)}:{})}:r.phase==='spin'?{shortlist:r.shortlist}:{genre:r.genre,...(r.phase==='submit'&&n<r.start&&r.shortlist?{shortlist:r.shortlist}:{})}),
  ballots:r.phase==='vote'?P.filter(x=>!x.left&&x.vote).length:0,index:r.index,chat:r.chat.filter(m=>!blocked.has(m.subject)&&(!(r.quickOnly||r.s.public)||quickChat.includes(m.message))).map(({subject,pic,...m})=>m),count:r.tracks.length,voted:!!p.vote,submitted:r.tracks.some(t=>t.by===p.id),
- duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:id===p.id?rest.pic:'',avatar,score,ready,delta,registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
+ duo:P.length===2,players:P.filter(x=>!x.left).map(({id,name,score,avatar,ready,delta,...rest})=>({id,name:blocked.has(rest.subject)?'Blocked player':name,voiceRestricted:!!rest.voiceRestricted,blocked:blocked.has(rest.subject),pic:id===p.id?rest.pic:'',avatar,score,ready,delta,missed:(reveal||r.phase==='listen'||r.phase==='vote')&&!r.tracks.some(t=>t.by===id),registered:!!rest.uid,bot:!!rest.bot,online:!!rest.bot||active(rest,n)})),
  tracks:r.tracks.filter((t,i)=>reveal||r.phase==='vote'||r.phase==='listen'&&i<=r.index||t.by===p.id&&r.phase==='submit').map(({by,...t})=>({...t,mine:by===p.id,by:reveal?by:undefined}))}
 }
 async function api(b,env,who){
@@ -355,11 +360,13 @@ async function api(b,env,who){
  check(create||row&&n-row.updated<day,'Room not found')
  let r=create?{code,players:[],chat:[],s:configure(b.s),phase:'lobby',round:0,used:[],tracks:[]}:JSON.parse(row.data)
  n=Date.now()
+ // Keep an active deadline intact when upgrading an older room.
+ r.s.search=defaults.search
  if(!poolNames.includes(r.s.pool))r.s.pool=['Mainstream','All Genres'].includes(r.s.pool)?'Classic':'Underground'
  advance(r,n)
  if(['preview','search','submit'].includes(a)&&!track){
  let p=r.players.find(x=>x.token===b.token&&!x.left)
- check(p&&(!p.subject||p.subject===who.subject)&&r.phase==='submit'&&r.end>n,'Submissions closed')
+ check(p&&(!p.subject||p.subject===who.subject)&&r.phase==='submit'&&n>=r.start&&r.end>n,'Submissions closed')
  if(a==='search'?b.provider==='Spotify':parseLink(b.url).provider==='Spotify')check(env.SPOTIFY_GAME_APPROVED==='true','This game needs a compatible YouTube link.')
  if(a==='search'||a==='preview'){
  check(n-(p[a+'At']||0)>=900,'Wait a second between searches')
