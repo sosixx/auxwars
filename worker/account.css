@@ -202,3 +202,27 @@ footer{column-gap:14px!important}
  #matches>.track .stack button{padding:10px 4px}
 }
 @media(max-width:380px){.enter button{font-size:.97rem}#copy svg{display:none}}
+
+/* Match the cut edges of the hand-lettered mark. */
+.mark .logo svg{width:104%;margin-inline:-2%}
+.enter button,.stage button:not(.small,.plain),#setup>button,#joinform>button{
+ letter-spacing:.04em;
+ -webkit-text-stroke:.018em currentColor;
+}
+.enter button svg{transform:rotate(-5deg)}
+.enter #join{background:#f6e9c9}
+.enter #join:is(:hover,:focus-visible){background:var(--signal)}
+.stage h2,dialog h2,.section h2,.room h3{
+ letter-spacing:.025em;
+ -webkit-text-stroke:.015em currentColor;
+}
+.stage .drawResult{color:#ff602b;text-shadow:3px 3px 0 #0a0907}
+#game #timer{clip-path:var(--cut);background:#f6e9c9;font-weight:800}
+#steps li[aria-current]{text-decoration-thickness:3px;text-decoration-color:var(--hot)}
+.room>div+div h3:after{transform:skewX(-14deg)}
+@media(max-width:520px){
+ .brand{font-size:1rem;gap:7px}
+ .brand svg{width:32px}
+ .enter button{letter-spacing:.015em}
+}
+@media(max-width:365px){.brand{font-size:.85rem}}
